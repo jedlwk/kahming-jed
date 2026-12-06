@@ -52,6 +52,7 @@ Family invites can switch between English and Chinese with the EN | 中文 butto
 - Set "Chinese option" to Y on a row to show the button.
 - Set "Start in Chinese" to Y as well if that invite should open in Chinese.
 - Write a name as "Mum / 老妈" to show "Mum" in English and "老妈" in Chinese. Without the slash, the name stays the same in both.
+- On a one-person invite, a third part shows above the name on the envelope in Chinese. "Auntie / 阿姨 / 陪我妈妈和我从小长大的" reads "给陪我妈妈和我从小长大的" over "阿姨".
 
 Dish names stay in English in the Responses tab, so the restaurant counts don't change.
 

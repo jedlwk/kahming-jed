@@ -596,6 +596,9 @@ html[lang^=zh] .prog b{white-space:nowrap;font-size:28px;font-weight:400}
 html[lang^=zh] :is(h2:not(.sign), .dear, .bigdate .r b, .pcap p, .bye, .confirm h3, .guest h3, .menu-head, .who-top b, .cheer p, #envName, .env-card .n, .note-form textarea){font-style:normal}
 @media (min-width:900px){html[lang^=zh] h2:not(.sign){font-size:52px}}
 html[lang^=zh] .env-card .n{font-size:clamp(24px,7vw,40px)}
+/* a longer line above one name, like "给陪我妈妈和我从小长大的" */
+.env-card .for.long{font-size:15px;line-height:1.4;letter-spacing:.04em;margin:0 auto 6px;max-width:88%}
+@media (min-width:900px){.env-card .for.long{font-size:19px}}
 .choice span:has(small){flex-direction:column;gap:1px;line-height:1.25;word-break:keep-all}
 .choice span small{display:block;font:400 11px var(--sans);color:var(--soft);letter-spacing:.02em}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}#pages{scroll-behavior:auto}}
@@ -950,7 +953,11 @@ function renderText() {
   put("#cardName", all);
   document.body.classList.toggle("solem", solem);
   $(".cover .where").innerHTML = solem ? T("<b>Solemnisation</b> &amp; lunch", "<b>证婚仪式</b>及午宴") : T("Lunch at Altro Zafferano", "Altro Zafferano 午宴");
-  put(".env-head small", solem ? T("A special invitation for", "给最亲爱的") : T("An invitation for", "诚挚邀请"));
+  // a one-person invite can carry its own Chinese line for the envelope: "Auntie / 阿姨 / 陪我…长大的"
+  const lead = gs.length === 1 ? (String(gs[0].name).split(/\s+\/\s+/)[2] || "").trim() : "";
+  put(".env-head small", lead && LANG === "zh" ? "给" + lead : solem ? T("A special invitation for", "给最亲爱的") : T("An invitation for", "诚挚邀请"));
+  const forLine = $(".env-card .for");
+  if (forLine && lead) { forLine.textContent = T("for", "给" + lead); forLine.classList.toggle("long", LANG === "zh"); }
   $("#envWrap")?.setAttribute("aria-label", T("Open your invitation", "打开喜帖"));
   $("#dear").textContent = solem
     ? T(`Dear ${all}, we'd be so honoured to have you with us as we make it official.`, `亲爱的${all}，我们要正式结为夫妻了，很希望${you}来见证这个特别的时刻！`)
