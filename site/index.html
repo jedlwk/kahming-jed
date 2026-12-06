@@ -421,13 +421,15 @@ p,h2,h3,.pcap{text-wrap:pretty}
   .page.end{padding-bottom:0}
   .page.cover{padding-top:34px;padding-bottom:0}
   .cover .meadow img{height:34vh}
-  .end > .in{display:grid;grid-template-columns:auto auto;column-gap:64px;align-items:center;justify-content:center;text-align:left;max-width:none}
+  .end > .in{display:grid;grid-template-columns:auto auto;column-gap:78px;align-items:center;justify-content:center;text-align:left;max-width:none}
   .end > .in > *:not(.arch){grid-column:2}
-  .arch{grid-column:1;grid-row:1 / span 6;width:250px;margin:0}
-  .end .bye{align-self:end}
-  .sign{font-size:68px}
+  .arch{grid-column:1;grid-row:1 / span 6;width:300px;margin:0}
+  .end .bye{align-self:end;font-size:calc(var(--t-lead) * 1.2)}
+  .sign{font-size:82px}
   .when{justify-content:flex-start}
-  .when,.love{font-size:15px}
+  .when,.love{font-size:18px}
+  .end .toplink{font-size:14px;margin-top:26px}
+  .end .toplink svg{width:17px;height:17px}
   .toplink{justify-self:start;align-self:start}
   #dots{right:28px}
 }
@@ -603,6 +605,7 @@ html[lang^=zh] .env-card .n{font-size:clamp(24px,7vw,40px)}
 /* a longer line above one name, like "给陪我妈妈和我从小长大的" */
 .env-card .for.long{font-size:15px;line-height:1.4;letter-spacing:.04em;margin:0 auto 6px;max-width:88%}
 @media (min-width:900px){.env-card .for.long{font-size:19px}}
+.nm{white-space:nowrap}
 .choice span:has(small){flex-direction:column;gap:1px;line-height:1.25;word-break:keep-all}
 .choice span small{display:block;font:400 11px var(--sans);color:var(--soft);letter-spacing:.02em}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}#pages{scroll-behavior:auto}}
@@ -937,6 +940,17 @@ function drawSeal(svg) {
 /* ---------- content ---------- */
 function theme(gs) { const s = new Set(gs.map(g => g.gender)); return s.size > 1 ? "mixed" : s.has("M") ? "m" : "f"; }
 const names = gs => joinNames(gs.map(gname));
+// the same, as HTML, with each person's name kept on one line
+const nameTag = n => `<span class="nm">${esc(n)}</span>`;
+const namesHTML = gs => joinNames(gs.map(g => nameTag(gname(g))));
+// shrink a heading a step at a time until no name sticks out past its box
+function fitNames(el, min = 20) {
+  if (!el || !el.offsetWidth) return;
+  el.style.fontSize = "";
+  let fs = parseFloat(getComputedStyle(el).fontSize);
+  while (el.scrollWidth > el.clientWidth + 1 && fs > min) { fs -= 1; el.style.fontSize = fs + "px"; }
+}
+const fitAll = () => ["#envName", "#cardName"].forEach(sel => fitNames($(sel)));
 
 function render() {
   renderText();
@@ -953,8 +967,9 @@ function renderText() {
   document.body.dataset.theme = theme(gs);
   // the envelope is gone once the guest is inside, so only fill what is still there
   const put = (sel, v) => { const el = $(sel); if (el) el.textContent = v; };
-  put("#envName", all);
-  put("#cardName", all);
+  const allH = namesHTML(gs);
+  for (const sel of ["#envName", "#cardName"]) { const el = $(sel); if (el) el.innerHTML = allH; }
+  fitAll();
   document.body.classList.toggle("solem", solem);
   $(".cover .where").innerHTML = solem ? T("<b>Solemnisation</b> &amp; lunch", "<b>证婚仪式</b>及午宴") : T("Lunch at Altro Zafferano", "Altro Zafferano 午宴");
   // a one-person invite can carry its own Chinese line for the envelope: "Auntie / 阿姨 / 陪我…长大的"
@@ -963,9 +978,9 @@ function renderText() {
   const forLine = $(".env-card .for");
   if (forLine && lead) { forLine.textContent = T("for", "给" + lead); forLine.classList.toggle("long", LANG === "zh"); }
   $("#envWrap")?.setAttribute("aria-label", T("Open your invitation", "打开喜帖"));
-  $("#dear").textContent = solem
-    ? T(`Dear ${all}, we'd be so honoured to have you with us as we make it official.`, `亲爱的${all}，我们要正式结为夫妻了，很希望${you}来见证这个特别的时刻！`)
-    : T(`Dear ${all}, we'd love for you to celebrate with us over lunch.`, `亲爱的${all}，请${you}来和我们一起吃午饭、一起庆祝！`);
+  $("#dear").innerHTML = solem
+    ? T(`Dear ${allH}, we'd be so honoured to have you with us as we make it official.`, `亲爱的${allH}，我们要正式结为夫妻了，很希望${you}来见证这个特别的时刻！`)
+    : T(`Dear ${allH}, we'd love for you to celebrate with us over lunch.`, `亲爱的${allH}，请${you}来和我们一起吃午饭、一起庆祝！`);
   // family hear it as family; friends hear it as a small circle of close people
   put("#solemText", invite.family || invite.zh
     ? T("Before lunch, we'll make it official. It's a big moment, and we want our family right there with us. It wouldn't be the same without you!", `午饭前，我们会先举行证婚仪式。这么重要的一刻，最想有家人陪在身边。有${you}在，才最圆满！`)
@@ -983,7 +998,7 @@ function renderText() {
   const DRESS = `<svg class="ico tall" viewBox="0 -1 52 83" aria-hidden="true"><path class="fl" d="M30.4 0.8 Q31.8 3.5 31.9 7.5 Q31.6 12 29.2 18 Q28.6 21 29.6 24 Q33.8 29 33.2 34 Q32.4 39 31.6 43 Q37 61 49.2 74.4 Q43 77.6 36.6 76.2 Q30.5 80.6 24 79.6 Q16 80.6 9 78.6 Q5 78 2 76 Q12 59 16.4 43 Q15 39 14.8 34 Q15.4 28.5 18.8 24 Q19.6 21 17.8 18 Q15.4 14 16 11.2 Q16.8 8.4 19.5 7.8 Q24.5 6.8 28.8 4.4 Z"/><path d="M16.8 58 Q13 68 9 78.4 M28.4 53.2 Q32 65 36.6 76.2" stroke-opacity=".45"/><path d="M30.4 0.8 Q31.8 3.5 31.9 7.5 Q31.6 12 29.2 18 Q28.6 21 29.6 24 Q33.8 29 33.2 34 Q32.4 39 31.6 43 Q37 61 49.2 74.4 Q43 77.6 36.6 76.2 Q30.5 80.6 24 79.6 Q16 80.6 9 78.6 Q5 78 2 76 Q12 59 16.4 43 Q15 39 14.8 34 Q15.4 28.5 18.8 24 Q19.6 21 17.8 18 Q15.4 14 16 11.2 Q16.8 8.4 19.5 7.8 Q24.5 6.8 28.8 4.4 Z"/></svg>`;
   const BLAZER = `<svg class="ico" viewBox="5 15 50 56" aria-hidden="true"><path class="fb" d="M24 19 L12 24 L9 60 L14.5 61 L15.5 36 L16 68 L44 68 L44.5 36 L45.5 61 L51 60 L48 24 L36 19 Z"/><path d="M24 19 L12 24 L9 60 L14.5 61 L15.5 36 M15.5 36 L16 68 L44 68 L44.5 36 M44.5 36 L45.5 61 L51 60 L48 24 L36 19"/><path d="M26 19 L30 26 L34 19"/><path d="M24 19 L21 28 L24.5 30 L30 46 L35.5 30 L39 28 L36 19"/><path d="M30 46 L30 68"/><circle cx="32.5" cy="52" r="1"/><circle cx="32.5" cy="59" r="1"/></svg>`;
   if (hasF) d += `<div class="card">${DRESS}<div><span class="label">${T("Ladies", "女士")}</span><p>${T("A spring dress or outfit. Pastels, light prints and florals all work!", "春天的裙子或套装都可以，粉色系、浅色印花、碎花都很好看！")}</p></div></div>`;
-  if (hasM) d += `<div class="card">${BLAZER}<div><span class="label">${T("Gents", "男士")}</span><p>${solem ? T("Business casual with a blazer. Spring colours or a floral touch are welcome!", "商务休闲，加一件西装外套。也欢迎穿春天的颜色，或加一点花的点缀！") : T("Smart casual with a blazer, and sneakers are fine. Spring colours or a floral touch are welcome!", "休闲正装，加一件西装外套，穿球鞋也没问题。也欢迎穿春天的颜色，或加一点花的点缀！")}</p></div></div>`;
+  if (hasM) d += `<div class="card">${BLAZER}<div><span class="label">${T("Gents", "男士")}</span><p>${solem ? T("Business casual with a blazer. Please come in spring colours or with a floral touch!", "商务休闲，加一件西装外套。请穿春天的颜色，或加一点花的点缀！") : T("Smart casual with a blazer, and sneakers are fine. Please come in spring colours or with a floral touch!", "休闲正装，加一件西装外套，穿球鞋也没问题。请穿春天的颜色，或加一点花的点缀！")}</p></div></div>`;
   $("#dress").innerHTML = d;
 
 
@@ -1030,7 +1045,7 @@ function renderRsvp(editing) {
       : T(`We've saved a seat for ${list(yes)}, and we'll miss you, ${list(no)}.`, `${list(yes)}的位子留好了，也会想念${list(no)}的。`);
     body.innerHTML = `<div class="confirm${gs.length > 2 ? " trio" : ""}">
       <span class="label">${T("Reply received", "收到回复啦")}</span>
-      <h3>${T(`Thank you, ${esc(joinNames(ppl.map(p => p.name)))}!`, `谢谢${esc(joinNames(ppl.map(p => p.name)))}！`)}</h3>
+      <h3>${T(`Thank you, ${joinNames(ppl.map(p => nameTag(p.name)))}!`, `谢谢${joinNames(ppl.map(p => nameTag(p.name)))}！`)}</h3>
       <p class="lead">${line}</p>
       ${ppl.map(p => `<div class="who">
         <div class="who-top"><b>${esc(p.name)}</b><span class="tag ${p.attending === "yes" ? "yes" : "no"}">${p.attending === "yes" ? T("Attending", "会来") : T("Can't make it", "来不了")}</span></div>
@@ -1641,6 +1656,8 @@ function phoneFrame() {
   }
   applyLang();
   render();
+  document.fonts.ready.then(fitAll);
+  addEventListener("resize", fitAll);
   $("#pages").hidden = false;
   $("#pages").tabIndex = -1;
   setupPages();
