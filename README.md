@@ -24,6 +24,8 @@ The local preview pages `site/phone.html` and `site/music-options.html` are also
 
 Run Make links again whenever you add guests. Old links keep working.
 
+You get an email for every new or changed reply and every note. To send them to someone else too, run Invites > Set who gets emails and type their address. It is saved in the script's own settings, not in `Code.gs`, so it stays out of this public repo.
+
 When you deploy, Google asks you to allow Drive access. That lets the script save guest photos to a folder called "kah ming & jed: photos from guests" in your Drive. Only you can see it.
 
 ## Notes and photos
