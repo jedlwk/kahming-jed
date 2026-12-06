@@ -19,8 +19,9 @@ const SUMMARY = 'Summary';
 const NOTES = 'Notes';
 // Guests columns. The code finds each one by its header, so the order can change.
 // A name can hold English and Chinese, like "Mum / 老妈". The invite shows the Chinese part in Chinese.
+// Food note set to Y gives that invite a box to say what they'd like to eat, in place of the menu.
 const GUEST_HEADERS = ['Token', 'Guest 1', 'Gender 1 (F/M)', 'Guest 2', 'Gender 2 (F/M)', 'Guest 3', 'Gender 3 (F/M)',
-  'Solemnisation (Y/N)', 'Chinese option (Y/N)', 'Start in Chinese (Y/N)', 'Family (Jed / Kah Ming)', 'Link'];
+  'Solemnisation (Y/N)', 'Chinese option (Y/N)', 'Start in Chinese (Y/N)', 'Family (Jed / Kah Ming)', 'Food note (Y/N)', 'Link'];
 
 /** Adds a menu to the sheet. */
 function onOpen() {
@@ -48,7 +49,7 @@ function setup() {
   GUEST_HEADERS.forEach(h => {
     if (have.indexOf(key(h)) < 0) { have.push(key(h)); guests.getRange(1, have.length).setValue(h).setFontWeight('bold'); }
   });
-  make(RESPONSES, ['Token', 'Guest', 'Attending', 'Starter', 'Pasta', 'Main', 'Dessert', 'Message', 'First reply', 'Last updated', 'Times changed', 'Email']);
+  make(RESPONSES, ['Token', 'Guest', 'Attending', 'Starter', 'Pasta', 'Main', 'Dessert', 'Message', 'First reply', 'Last updated', 'Times changed', 'Email', 'Food note']);
   make(HISTORY, ['When', 'Token', 'Invite', 'Change']);
   make(NOTES, ['When', 'Token', 'From', 'Note', 'Photos']);
   photoFolder_();
@@ -60,7 +61,7 @@ function guestCols_(header) {
   const at = re => header.findIndex(h => re.test(String(h).trim()));
   return {
     token: at(/^token/i), link: at(/^link/i), solem: at(/^solem/i),
-    zh: at(/^chinese/i), zhFirst: at(/^start in chinese/i), family: at(/^family/i),
+    zh: at(/^chinese/i), zhFirst: at(/^start in chinese/i), family: at(/^family/i), food: at(/^food note/i),
     guests: [1, 2, 3].map(n => ({ name: at(new RegExp('^guest ' + n + '\\b', 'i')), gender: at(new RegExp('^gender ' + n + '\\b', 'i')) }))
       .filter(c => c.name >= 0),
   };
@@ -124,6 +125,7 @@ function findInvite_(token) {
       family: zh || (c.family >= 0 && family_(r[c.family])),
       zh: zh,
       lang: zh && c.zhFirst >= 0 && yes_(r[c.zhFirst]) ? 'zh' : 'en',
+      foodNote: c.food >= 0 && yes_(r[c.food]),
     };
   }
   return null;
@@ -138,6 +140,7 @@ function readRsvp_(token, invite) {
     if (!r) return {};
     const p = { attending: r[2] === 'Yes' ? 'yes' : 'no' };
     COURSES.forEach((c, j) => { if (r[3 + j]) p[c] = r[3 + j]; });
+    if (r[12]) p.food = String(r[12]);
     return p;
   });
   return { people: people, message: mine[0][7] || '', updated: mine[0][9], email: mine[0][11] || '' };
@@ -239,12 +242,15 @@ function saveRsvp_(e) {
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json_({ ok: false, error: 'invalid' });
     const valid = people.length === invite.guests.length && people.every(p => p.attending === 'yes' || p.attending === 'no');
     if (!valid) return json_({ ok: false, error: 'invalid' });
+    people.forEach(p => { p.food = p.attending === 'yes' ? String(p.food || '').trim().slice(0, 300) : ''; });
 
     const before = readRsvp_(token, invite);
     const sh = SpreadsheetApp.getActive().getSheetByName(RESPONSES);
     const rows = sh.getDataRange().getValues();
     const now = new Date();
     const changes = [];
+    // an older Responses tab gets the Food note header
+    if (!String(rows[0][12] || '').trim()) sh.getRange(1, 13).setValue('Food note').setFontWeight('bold');
 
     invite.guests.forEach((g, i) => {
       const p = people[i];
@@ -253,14 +259,14 @@ function saveRsvp_(e) {
       const row = [token, g.name, yes ? 'Yes' : 'No'].concat(dishes, [message]);
       const at = rows.findIndex((r, k) => k > 0 && String(r[0]) === String(token) && r[1] === g.name);
       if (at < 0) {
-        sh.appendRow(row.concat([now, now, 0, email]));
+        sh.appendRow(row.concat([now, now, 0, email, p.food]));
         changes.push(g.name + ': ' + describe_(p));
       } else {
         const old = before && before.people[i];
         const changed = describe_(old || {}) !== describe_(p);
         sh.getRange(at + 1, 1, 1, 8).setValues([row]);
         sh.getRange(at + 1, 10).setValue(now);
-        sh.getRange(at + 1, 12).setValue(email);
+        sh.getRange(at + 1, 12, 1, 2).setValues([[email, p.food]]);
         if (changed) {
           sh.getRange(at + 1, 11).setValue(Number(rows[at][10] || 0) + 1);
           changes.push(g.name + ': ' + describe_(old || {}) + '  >  ' + describe_(p));
@@ -287,6 +293,7 @@ function saveRsvp_(e) {
 function describe_(p) {
   if (!p || !p.attending) return 'no reply';
   if (p.attending === 'no') return "can't make it";
+  if (p.food) return 'coming (food note: "' + p.food + '")';
   return 'coming (' + COURSES.map(c => p[c]).join(', ') + ')';
 }
 
@@ -308,6 +315,7 @@ function refreshSummary() {
   ];
   const menu = { starter: ['Burrata', 'Foie Gras'], pasta: ['Stracciatella', 'Wagyu Beef Cheek'], main: ['Cod Fish', 'Beef Striploin'], dessert: ['Tiramisu', 'Cheesecake'] };
   COURSES.forEach((c, j) => menu[c].forEach(dish => out.push([dish, yes.filter(r => r[3 + j] === dish).length])));
+  out.push(['Food notes', yes.filter(r => r[12]).length]);
   const sh = ss.getSheetByName(SUMMARY);
   sh.getRange(2, 1, Math.max(sh.getLastRow(), out.length + 1), 2).clearContent();
   sh.getRange(2, 1, out.length, 2).setValues(out);

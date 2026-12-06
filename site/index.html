@@ -296,6 +296,9 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 .mail-edit .err{display:block}
 fieldset.miss legend{color:var(--accent)}
 fieldset.miss .choice span{border-color:var(--accent);animation:nudge .5s ease 2}
+/* an invite with Food note set to Y writes what they'd like in place of picking dishes */
+textarea.food{min-height:110px}
+textarea.food.miss{border-color:var(--accent);animation:nudge .5s ease 2}
 @keyframes nudge{50%{transform:translateX(4px)}}
 .mail-edit .row{display:flex;gap:10px;justify-content:center;margin-top:10px}
 p,h2,h3,.pcap{text-wrap:pretty}
@@ -1219,7 +1222,9 @@ function renderRsvp(editing) {
       <p class="lead">${line}</p>
       ${ppl.map(p => `<div class="who">
         <div class="who-top"><b>${esc(p.name)}</b><span class="tag ${p.attending === "yes" ? "yes" : "no"}">${p.attending === "yes" ? T("Attending", "会来") : T("Can't make it", "来不了")}</span></div>
-        ${p.attending !== "yes" ? "" : gs.length > 1
+        ${p.attending !== "yes" ? "" : p.food
+          ? (gs.length > 1 ? `<p class="dishline">${esc(p.food)}</p>` : `<dl class="dishes"><dt>${T("Lunch", "午餐")}</dt><dd>${esc(p.food)}</dd></dl>`)
+          : gs.length > 1
           ? `<p class="dishline">${COURSES.map(c => `<span class="nm">${dishName(p[c.key])}</span>`).join(" · ")}</p>`
           : `<dl class="dishes">${COURSES.map(c => `<dt>${T(c.label, c.zh)}</dt><dd>${dishName(p[c.key])}</dd>`).join("")}</dl>`}
       </div>`).join("")}
@@ -1342,12 +1347,15 @@ function rsvpStep2() {
   const who = gs.map((g, i) => i).filter(i => draft[i].attending === "yes");
   body.innerHTML = `<form id="form" novalidate>
     ${who.map(i => `<div class="person" data-i="${i}">
-        <div class="menu show">
+        <div class="menu show">${invite.foodNote ? `
+          <div class="menu-head">${who.length > 1 || gs.length > 1 ? T(`${esc(gname(gs[i]))}'s lunch`, `${esc(gname(gs[i]))}的午餐`) : T("Your lunch", "您的午餐")}</div>
+          <p class="note" style="text-align:center;margin:0 0 14px">${T("Tell us what you'd like to eat, and we'll plan it with the restaurant.", "告诉我们您想吃什么，我们会和餐厅安排。")}</p>
+          <textarea class="food" name="food${i}" maxlength="300" aria-label="${T(`What ${esc(gname(gs[i]))} would like to eat`, `${esc(gname(gs[i]))}想吃什么`)}" placeholder="${T("What you eat, and what you don't", "吃什么、不吃什么，都可以写")}">${esc(draft[i].food || "")}</textarea>` : `
           <div class="menu-head">${who.length > 1 || gs.length > 1 ? T(`Choose ${esc(gname(gs[i]))}'s lunch`, `${esc(gname(gs[i]))}的午餐`) : T("Choose your lunch", "您的午餐")}</div>
           <p class="note" style="text-align:center;margin:0 0 14px">${T("One dish from each course.", "每道菜选一样。")}</p>
           ${COURSES.map(c => `<fieldset><legend>${T(c.label, c.zh)}</legend><div class="choice">
             ${c.options.map(o => `<label><input type="radio" name="${c.key}${i}" value="${esc(o)}" ${draft[i][c.key] === o ? "checked" : ""}><span>${dish(o)}</span></label>`).join("")}
-          </div></fieldset>`).join("")}
+          </div></fieldset>`).join("")}`}
         </div>
       </div>`).join("")}
     <div class="email">
@@ -1364,12 +1372,25 @@ function rsvpStep2() {
     const m = e.target.name.match(/^([a-z]+)(\d+)$/);
     if (m) draft[+m[2]][m[1]] = e.target.value;
   });
+  // keep what's typed, so switching language doesn't lose it
+  form.addEventListener("input", e => {
+    const m = (e.target.name || "").match(/^food(\d+)$/);
+    if (m) { draft[+m[1]].food = e.target.value; e.target.classList.remove("miss"); }
+  });
   $("#email").oninput = e => { draftEmail = e.target.value.trim(); };
   $("#back").onclick = () => { rsvpStep1(); $("#rsvp").scrollIntoView({ block: "start" }); };
   form.addEventListener("submit", async e => {
     e.preventDefault();
     const err = $("#err"); err.textContent = "";
-    for (const i of who) for (const c of COURSES) {
+    for (const i of who) if (invite.foodNote && !String(draft[i].food || "").trim()) {
+      err.textContent = T(`Please tell us what ${gname(gs[i])} would like to eat.`, `请告诉我们${gname(gs[i])}想吃什么。`);
+      const box = form.querySelector(`[name="food${i}"]`);
+      box.classList.remove("miss"); void box.offsetWidth; box.classList.add("miss");
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+      box.focus({ preventScroll: true });
+      return;
+    }
+    if (!invite.foodNote) for (const i of who) for (const c of COURSES) {
       if (!draft[i][c.key]) {
         err.textContent = T(`Please pick a ${c.label.toLowerCase()} for ${gname(gs[i])}.`, `请帮${gname(gs[i])}选一样${c.zh}。`);
         // show the guest which course is missing, since the message sits down by the button
@@ -1389,7 +1410,8 @@ function rsvpStep2() {
 async function sendRsvp(btn, err) {
   const people = draft.map(p => {
     const out = { attending: p.attending };
-    if (p.attending === "yes") for (const c of COURSES) out[c.key] = p[c.key];
+    if (p.attending === "yes" && invite.foodNote) out.food = String(p.food || "").trim();
+    else if (p.attending === "yes") for (const c of COURSES) out[c.key] = p[c.key];
     return out;
   });
   if (btn) { btn.disabled = true; btn.textContent = T("Sending…", "发送中…"); }
