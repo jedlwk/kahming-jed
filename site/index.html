@@ -158,7 +158,7 @@ p{margin:0 0 14px}
 .dress .ico .fl{fill:var(--accent-soft);stroke:none}
 .dress .ico{width:56px;height:64px}
 .dress .ico.tall{width:50px;height:78px;margin:0 3px}
-.dress .ico .fb{fill:#f3ecdd;stroke:none}
+.dress .ico .fb{fill:#c3d5b0;stroke:none}
 
 .palette{text-align:center;margin-bottom:6px}
 .swatches{display:flex;justify-content:center;gap:12px;margin:4px 0 10px}
@@ -228,6 +228,9 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 .reply.trio .opts{grid-template-columns:1fr 1fr;gap:8px}
 .reply.trio .opts span{min-height:46px;padding:6px 8px;gap:6px;font-size:var(--t-small)}
 .reply.trio .opts .ic{width:18px;height:18px}
+/* a little less space around each person, so a couple's reply fits a smaller phone */
+@media (max-width:899px){.reply:not(.trio){padding-top:8px}.reply:not(.trio) .guest{padding:12px 0 13px}}
+@media (max-width:899px){html[lang^=zh] #rsvpNote{line-height:1.5}html[lang^=zh] .reply:not(.trio) .guest h3{margin-bottom:10px}}
 .hint{font:500 12px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);text-align:center;margin:2px 0 0;min-height:16px}
 .email{margin:6px 0 0;padding-top:18px;border-top:1px solid var(--gold-soft);text-align:left}
 .email .label{display:block;margin-bottom:8px}
@@ -372,6 +375,7 @@ p,h2,h3,.pcap{text-wrap:pretty}
   .drop svg{width:24px;height:24px}
   [data-name="Venue and parking"] p{margin-bottom:8px}
   .map{height:170px;margin:4px 0 10px}
+  html[lang^=zh] .map{height:162px}
   .ways{gap:8px;margin-top:8px}
   .ways .card{padding:11px 14px;gap:12px}
   .ways .ic{width:36px;height:36px}
@@ -1051,15 +1055,17 @@ function startCountdown(target) {
 
 /* ---------- RSVP ---------- */
 let rsvpView = "";
+// the line under the heading, redrawn when the language changes
+const paintRsvpNote = () => { $("#rsvpNote").innerHTML = locked ? "" : T("<b>Please let us know by 06 January 2027!</b><span>You can change your reply until then.</span>", "<b>请在2027年1月6日前回复！</b><span>之前都可以随时修改。</span>"); };
 function rerenderRsvp() {
-  if (rsvpView === "step1") rsvpStep1();
-  else if (rsvpView === "step2") rsvpStep2();
+  if (rsvpView === "step1") { paintRsvpNote(); rsvpStep1(); }
+  else if (rsvpView === "step2") { paintRsvpNote(); rsvpStep2(); }
   else renderRsvp(rsvpView === "editing");
 }
 function renderRsvp(editing) {
   const body = $("#rsvpBody"), gs = invite.guests;
   const CLOSED = T("Replies are now closed. If anything has changed, please message us.", "回复已经截止了。有变动的话，请直接告诉我们。");
-  $("#rsvpNote").innerHTML = locked ? "" : T("<b>Please let us know by 06 January 2027!</b><span>You can change your reply until then.</span>", "<b>请在2027年1月6日前回复！</b><span>之前都可以随时修改。</span>");
+  paintRsvpNote();
 
   if (rsvp && !editing) {
     rsvpView = "done";
@@ -1072,14 +1078,14 @@ function renderRsvp(editing) {
       : !no.length ? (ppl.length > 1 ? T("Your seats are saved for lunch on 06 March 2027.", "位子帮你们留好了，3月6日见！") : T("Your seat is saved for lunch on 06 March 2027.", "位子帮您留好了，3月6日见！"))
       : !yes.length ? T("We'll miss you, but we understand.", `会想念${youZ()}的，我们明白！`)
       : T(`We've saved a seat for ${list(yes)}, and we'll miss you, ${list(no)}.`, `${list(yes)}的位子留好了，也会想念${list(no)}的。`);
-    body.innerHTML = `<div class="confirm${gs.length > 2 ? " trio" : ""}">
+    body.innerHTML = `<div class="confirm${gs.length > 1 ? " trio" : ""}">
       <span class="label">${T("Reply received", "收到回复啦")}</span>
       <h3>${T(`Thank you, ${joinNames(ppl.map(p => nameTag(p.name)))}!`, `谢谢${joinNames(ppl.map(p => nameTag(p.name)))}！`)}</h3>
       <p class="lead">${line}</p>
       ${ppl.map(p => `<div class="who">
         <div class="who-top"><b>${esc(p.name)}</b><span class="tag ${p.attending === "yes" ? "yes" : "no"}">${p.attending === "yes" ? T("Attending", "会来") : T("Can't make it", "来不了")}</span></div>
-        ${p.attending !== "yes" ? "" : gs.length > 2
-          ? `<p class="dishline">${COURSES.map(c => dishName(p[c.key])).join(" · ")}</p>`
+        ${p.attending !== "yes" ? "" : gs.length > 1
+          ? `<p class="dishline">${COURSES.map(c => `<span class="nm">${dishName(p[c.key])}</span>`).join(" · ")}</p>`
           : `<dl class="dishes">${COURSES.map(c => `<dt>${T(c.label, c.zh)}</dt><dd>${dishName(p[c.key])}</dd>`).join("")}</dl>`}
       </div>`).join("")}
       ${locked ? `<p class="foot">${CLOSED}</p>`
