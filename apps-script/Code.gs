@@ -19,7 +19,7 @@ const SUMMARY = 'Summary';
 const NOTES = 'Notes';
 // Guests columns. The code finds each one by its header, so the order can change.
 // A name can hold English and Chinese, like "Mum / 老妈". The invite shows the Chinese part in Chinese.
-// Food note set to Y gives that invite a box to say what they'd like to eat, in place of the menu.
+// Food note set to Y lets that invite skip any dish, and gives them a box for other dietary preferences.
 const GUEST_HEADERS = ['Token', 'Guest 1', 'Gender 1 (F/M)', 'Guest 2', 'Gender 2 (F/M)', 'Guest 3', 'Gender 3 (F/M)',
   'Solemnisation (Y/N)', 'Chinese option (Y/N)', 'Start in Chinese (Y/N)', 'Family (Jed / Kah Ming)', 'Food note (Y/N)', 'Link'];
 
@@ -293,8 +293,7 @@ function saveRsvp_(e) {
 function describe_(p) {
   if (!p || !p.attending) return 'no reply';
   if (p.attending === 'no') return "can't make it";
-  if (p.food) return 'coming (food note: "' + p.food + '")';
-  return 'coming (' + COURSES.map(c => p[c]).join(', ') + ')';
+  return 'coming (' + COURSES.map(c => p[c] || 'no ' + c).join(', ') + (p.food ? ', food note: "' + p.food + '"' : '') + ')';
 }
 
 /** Counts replies and dishes for the restaurant. */
