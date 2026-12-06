@@ -1338,7 +1338,7 @@ async function sendNote(e) {
   $("#noteAgain").onclick = () => renderNotes();
 }
 
-/* ---------- music: starts when the envelope opens, with a button to pause ---------- */
+/* ---------- music: starts when the page opens, with a button to pause ---------- */
 // Bach's "Jesu, Joy of Man's Desiring", arranged simply for harp and played by the browser. No file needed.
 // Each bar is nine notes of flowing triplets over a low note and a soft chord.
 const SONG = (() => {
@@ -1357,7 +1357,7 @@ const SONG = (() => {
     let x = t; for (const [m, d] of tune[i]) { ev.push([x, m, 2.6, .24]); x += d; }
   });
   ev.sort((p, q) => p[0] - q[0]);
-  return { bpm: 177, beats: prog.length * 9, ev };
+  return { bpm: 150, beats: prog.length * 9, ev };
 })();
 let music = null;
 function makeMusicBox() {
