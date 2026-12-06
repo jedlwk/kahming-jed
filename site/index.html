@@ -376,6 +376,8 @@ p,h2,h3,.pcap{text-wrap:pretty}
   [data-name="Venue and parking"] p{margin-bottom:8px}
   .map{height:170px;margin:4px 0 10px}
   html[lang^=zh] .map{height:162px}
+  /* the Chinese start and end times are wider, so they sit closer together and stay on screen */
+  html[lang^=zh] .prog div{padding:2px 14px}
   .ways{gap:8px;margin-top:8px}
   .ways .card{padding:11px 14px;gap:12px}
   .ways .ic{width:36px;height:36px}
@@ -484,6 +486,88 @@ p,h2,h3,.pcap{text-wrap:pretty}
   .note-form textarea{min-height:96px}
   .drop{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:10px;padding:10px 14px}
   .drop small{flex-basis:100%}
+}
+/* small phones (an iPhone mini or 8 Plus with the browser bars, about 375×635): a step smaller again */
+@media (max-height:650px) and (max-width:899px){
+  :root{--t-small:15px;--t-body:17px;--t-lead:20px;--t-title:25px}
+  html[lang^=zh]{--t-small:14px;--t-body:16px;--t-lead:19px;--t-title:24px}
+  .page{padding-top:50px}
+  .page:not(.cover):not(.end){padding-bottom:58px}
+  .down{bottom:calc(10px + env(safe-area-inset-bottom))}
+  .down i{width:38px;height:38px}
+  #music{top:8px;right:8px;width:38px;height:38px}
+  #lang{top:8px;left:8px}
+  #lang button{padding:6px 10px}
+  h2{font-size:32px;margin:4px 0 8px}
+  .names .n{font-size:54px}
+  .names .amp{font-size:30px}
+  .dateline{margin-top:10px}
+  .dateline b{font-size:46px}
+  .dear{margin-top:8px}
+  .meadow img{height:18vh}
+  .stage{max-height:54vh;margin-top:12px}
+  .bigdate{margin:2px 0 10px}
+  .bigdate .d{font-size:88px}
+  .count{margin:2px 0 12px}
+  .count div{padding:10px 0}
+  .count b,.prog b{font-size:28px}
+  .prog{margin:2px 0 12px}
+  /* smaller calendar buttons, so the two share one row */
+  [data-name="Save the date"] .row{gap:8px}
+  [data-name="Save the date"] .btn{font-size:11px;letter-spacing:.08em;padding:11px 12px}
+  .map{height:100px;margin:2px 0 8px}
+  html[lang^=zh] .map{height:96px}
+  .ways{gap:6px}
+  .ways .card{padding:7px 12px}
+  .ways p{font-size:14px;line-height:1.3}
+  html[lang^=zh] .ways p{line-height:1.4}
+  .dress .card{padding:11px 14px}
+  .reply.trio .guest{padding:6px 0}
+  .reply.trio .guest h3{margin-bottom:4px}
+  .reply.trio .opts span{min-height:42px}
+  .note-form textarea{min-height:72px}
+  .drop{padding:6px 14px;margin:8px 0}
+  .arch{width:180px;margin-bottom:14px}
+}
+/* the smallest phones (an iPhone SE with the browser bars, about 375×553) */
+@media (max-height:600px) and (max-width:899px){
+  .names .n{font-size:50px}
+  .meadow img{height:15vh}
+  .stage{max-height:50vh}
+  /* the map goes, and its "Open in Google Maps" button comes back */
+  .map{display:none}
+  [data-name="Venue and parking"] .row{display:flex}
+  .palette{display:none}
+  #rsvp .side > p:not(.note){display:none}
+  .drop small{display:none}
+  /* when changing a reply, the RSVP label is enough of a heading */
+  #rsvp:has(.reply .note) .side h2{display:none}
+  .confirm.trio{padding:10px 10px 8px}
+  .confirm.trio h3{font-size:20px}
+  .confirm.trio .lead{margin-bottom:6px;line-height:1.35}
+  .confirm.trio .who{padding:6px 2px 2px}
+  .confirm.trio .who-top{margin-bottom:2px}
+  .confirm.trio .dishline{font-size:12px;line-height:1.35}
+  .confirm.trio .foot{margin:6px 0 4px;padding-top:8px;line-height:1.4}
+}
+
+/* narrow phones (360px wide, as on many Android phones): a little less padding inside the reply cards,
+   so two answers or two dishes still fit side by side */
+@media (max-width:380px){
+  .reply{padding-left:14px;padding-right:14px}
+  .person{padding-left:12px;padding-right:12px}
+  .choice span{padding:8px 4px}
+  html[lang^=zh] .prog div{padding:2px 10px}
+}
+/* the narrowest phones (320px wide) */
+@media (max-width:340px){
+  .page{padding-left:22px;padding-right:22px}
+  #rsvp .reply .opts span{padding:6px 4px;gap:4px;font-size:14px}
+  .person{padding-left:8px;padding-right:8px}
+  .choice span{font-size:15px}
+  html[lang^=zh] .prog div{padding:2px 8px}
+  html[lang^=zh] .prog b{font-size:24px}
+  html[lang^=zh] .bigdate .r b{font-size:26px}
 }
 
 /* ---------- envelope ---------- */
