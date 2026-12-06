@@ -556,6 +556,17 @@ body.solem .env-card{padding-top:8%}
 @keyframes fly3{0%{transform:translate(20vw,108vh) rotate(-10deg)}30%{transform:translate(8vw,74vh) rotate(6deg)}55%{transform:translate(30vw,56vh) rotate(-6deg)}80%{transform:translate(14vw,30vh) rotate(8deg)}100%{transform:translate(-14vw,8vh) rotate(-4deg)}}
 @keyframes fly4{0%{transform:translate(80vw,110vh) rotate(8deg)}30%{transform:translate(92vw,76vh) rotate(-6deg)}60%{transform:translate(72vw,52vh) rotate(6deg)}100%{transform:translate(112vw,30vh) rotate(-8deg)}}
 @media (max-width:899px){.fly{--w:32px!important}}
+/* tap a butterfly and it flies off, tap the blossom and a breeze blows it aside */
+.fly,.fall,.flutter{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.fly,.fall{padding:12px;margin:-12px}
+.fly.gone{translate:var(--ex) var(--ey);opacity:0;pointer-events:none;transition:translate 1.8s cubic-bezier(.3,0,.7,.4),opacity .6s ease 1.2s}
+.fly.gone img{animation-duration:.1s}
+.fall{transition:translate 1.6s cubic-bezier(.2,.8,.3,1)}
+.fall .blossom{transition:rotate 1.8s cubic-bezier(.2,.8,.3,1)}
+.flutter{z-index:5;transition:translate 2.4s cubic-bezier(.3,.6,.3,1),opacity 1s ease}
+.flutter.gone{translate:var(--ex) var(--ey);opacity:0;pointer-events:none;transition:translate 1.6s cubic-bezier(.4,0,.8,.5),opacity .6s ease .9s}
+.flutter.gone,.flutter.landing{animation:flutter 6s ease-in-out infinite,flapping .11s ease-in-out infinite alternate}
+@keyframes flapping{from{scale:var(--fx,1) 1}to{scale:calc(var(--fx,1) * .55) 1}}
 
 /* photos of us on the closing page */
 .us{display:flex;justify-content:center;align-items:flex-end;margin:0 auto 14px;height:156px}
@@ -1454,9 +1465,57 @@ function setupFlyers() {
   ];
   $("#flyers").innerHTML = set.map(f => `<div class="fly${f.back ? " back" : ""}" style="--path:${f.path};--t:${f.t}s;--d:${f.d}s;--w:${f.w}px${f.tint ? `;--tint:${f.tint}` : ""}"><span class="dir"><img src="assets/butterfly${f.c || ""}.webp?v=4" alt=""></span></div>`).join("")
     + `<div class="fall"><span class="sway">${BLOSSOM}</span></div>`;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // move an element back to where it started, with no animation
+  const snap = (el, reset) => { el.style.transition = "none"; reset(); el.offsetWidth; el.style.transition = ""; };
+
+  // tap a butterfly in the air and it darts off the way it was going. The next one comes in from the edge.
+  $$("#flyers .fly").forEach(f => {
+    f.addEventListener("pointerdown", () => {
+      const dir = f.classList.contains("back") ? -1 : 1;
+      f.style.setProperty("--ex", dir * rnd(45, 65) + "vw");
+      f.style.setProperty("--ey", -rnd(45, 65) + "vh");
+      f.classList.add("gone");
+    });
+    f.addEventListener("animationiteration", e => {
+      if (e.target === f && f.classList.contains("gone")) snap(f, () => f.classList.remove("gone"));
+    });
+  });
+
+  // tap the blossom and a breeze blows it aside, towards the side with more room, and it keeps falling
+  const fall = $("#flyers .fall"), bloom = fall.querySelector(".blossom");
+  let gx = 0, gy = 0, spin = 0;
+  fall.addEventListener("pointerdown", () => {
+    const r = bloom.getBoundingClientRect(), cx = r.left + r.width / 2, dir = cx < innerWidth / 2 ? 1 : -1;
+    const to = Math.min(innerWidth - 30, Math.max(30, cx + dir * innerWidth * rnd(.22, .34)));
+    gx += to - cx; gy -= rnd(40, 70); spin += dir * rnd(360, 540);
+    fall.style.translate = `${gx}px ${gy}px`;
+    bloom.style.rotate = spin + "deg";
+  });
   // each time it reaches the bottom, the blossom starts again from a new spot along the top
-  const fall = $("#flyers .fall"), spot = () => fall.style.setProperty("--x", (8 + Math.random() * 80).toFixed(1) + "vw");
-  spot(); fall.addEventListener("animationiteration", e => { if (e.target === fall) spot(); });
+  const spot = () => fall.style.setProperty("--x", (8 + Math.random() * 80).toFixed(1) + "vw");
+  spot();
+  fall.addEventListener("animationiteration", e => {
+    if (e.target !== fall) return;
+    spot(); gx = gy = 0;
+    snap(fall, () => { fall.style.translate = ""; });
+  });
+
+  // tap a butterfly resting on a page and it flies away, then comes back a few seconds later
+  $$(".flutter").forEach(b => b.addEventListener("pointerdown", () => {
+    if (b.classList.contains("gone")) return;
+    const r = b.getBoundingClientRect(), dir = r.left + r.width / 2 < innerWidth / 2 ? -1 : 1;
+    b.style.setProperty("--ex", dir * rnd(28, 42) + "vw");
+    b.style.setProperty("--ey", -rnd(30, 45) + "vh");
+    b.style.setProperty("--fx", dir);
+    b.classList.remove("landing");
+    b.classList.add("gone");
+    setTimeout(() => {
+      b.style.setProperty("--fx", -dir);
+      b.classList.replace("gone", "landing");
+      setTimeout(() => b.classList.remove("landing"), 2400);
+    }, rnd(4500, 6500));
+  }));
 }
 
 /* ---------- photo page: swipe on phones, with dots ---------- */
