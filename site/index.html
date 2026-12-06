@@ -158,7 +158,7 @@ p{margin:0 0 14px}
 .dress .ico .fl{fill:var(--accent-soft);stroke:none}
 .dress .ico{width:56px;height:64px}
 .dress .ico.tall{width:50px;height:78px;margin:0 3px}
-.dress .ico .fb{fill:#c3d5b0;stroke:none}
+.dress .ico .fb{fill:#d9dfcf;stroke:none}
 
 .palette{text-align:center;margin-bottom:6px}
 .swatches{display:flex;justify-content:center;gap:12px;margin:4px 0 10px}
@@ -446,6 +446,8 @@ p,h2,h3,.pcap{text-wrap:pretty}
   .reply:has(.guest + .guest) .opts span{min-height:46px;padding:6px 8px;gap:6px;font-size:var(--t-small)}
   .reply:has(.guest + .guest) .opts .ic{width:18px;height:18px}
   .note-form .err:empty{min-height:0;margin:6px 0}
+  .dress{gap:10px}
+  .dress .card{padding:14px 16px}
   /* the thank-you card has its own heading, so the one above it steps aside.
      When changing a reply, "Let us know if you can make it!" goes too */
   #rsvp:has(.confirm) .side{display:none}
@@ -477,8 +479,8 @@ p,h2,h3,.pcap{text-wrap:pretty}
   html[lang^=zh] .map{height:120px}
   .ways .card{padding:9px 12px}
   html[lang^=zh] .ways p{line-height:1.5}
-  .dress{gap:10px}
-  .dress .card{padding:13px 16px}
+  .dress{gap:8px}
+  .dress .card{padding:11px 14px}
   .swatches{margin:0 0 6px}
   .sw i{width:34px;height:34px}
   .reply.trio .guest{padding:10px 0}
@@ -521,7 +523,8 @@ p,h2,h3,.pcap{text-wrap:pretty}
   .ways .card{padding:7px 12px}
   .ways p{font-size:14px;line-height:1.3}
   html[lang^=zh] .ways p{line-height:1.4}
-  .dress .card{padding:11px 14px}
+  .dress{gap:8px}
+  .dress .card{padding:9px 14px}
   .reply.trio .guest{padding:6px 0}
   .reply.trio .guest h3{margin-bottom:4px}
   .reply.trio .opts span{min-height:42px}
@@ -538,6 +541,7 @@ p,h2,h3,.pcap{text-wrap:pretty}
   .map{display:none}
   [data-name="Venue and parking"] .row{display:flex}
   .palette{display:none}
+  .dress .card p{line-height:1.45}
   #rsvp .side > p:not(.note){display:none}
   .drop small{display:none}
   /* when changing a reply, the RSVP label is enough of a heading */
@@ -1162,7 +1166,7 @@ function renderText() {
   const DRESS = `<svg class="ico tall" viewBox="0 -1 52 83" aria-hidden="true"><path class="fl" d="M30.4 0.8 Q31.8 3.5 31.9 7.5 Q31.6 12 29.2 18 Q28.6 21 29.6 24 Q33.8 29 33.2 34 Q32.4 39 31.6 43 Q37 61 49.2 74.4 Q43 77.6 36.6 76.2 Q30.5 80.6 24 79.6 Q16 80.6 9 78.6 Q5 78 2 76 Q12 59 16.4 43 Q15 39 14.8 34 Q15.4 28.5 18.8 24 Q19.6 21 17.8 18 Q15.4 14 16 11.2 Q16.8 8.4 19.5 7.8 Q24.5 6.8 28.8 4.4 Z"/><path d="M16.8 58 Q13 68 9 78.4 M28.4 53.2 Q32 65 36.6 76.2" stroke-opacity=".45"/><path d="M30.4 0.8 Q31.8 3.5 31.9 7.5 Q31.6 12 29.2 18 Q28.6 21 29.6 24 Q33.8 29 33.2 34 Q32.4 39 31.6 43 Q37 61 49.2 74.4 Q43 77.6 36.6 76.2 Q30.5 80.6 24 79.6 Q16 80.6 9 78.6 Q5 78 2 76 Q12 59 16.4 43 Q15 39 14.8 34 Q15.4 28.5 18.8 24 Q19.6 21 17.8 18 Q15.4 14 16 11.2 Q16.8 8.4 19.5 7.8 Q24.5 6.8 28.8 4.4 Z"/></svg>`;
   const BLAZER = `<svg class="ico" viewBox="5 15 50 56" aria-hidden="true"><path class="fb" d="M24 19 L12 24 L9 60 L14.5 61 L15.5 36 L16 68 L44 68 L44.5 36 L45.5 61 L51 60 L48 24 L36 19 Z"/><path d="M24 19 L12 24 L9 60 L14.5 61 L15.5 36 M15.5 36 L16 68 L44 68 L44.5 36 M44.5 36 L45.5 61 L51 60 L48 24 L36 19"/><path d="M26 19 L30 26 L34 19"/><path d="M24 19 L21 28 L24.5 30 L30 46 L35.5 30 L39 28 L36 19"/><path d="M30 46 L30 68"/><circle cx="32.5" cy="52" r="1"/><circle cx="32.5" cy="59" r="1"/></svg>`;
   if (hasF) d += `<div class="card">${DRESS}<div><span class="label">${T("Ladies", "女士")}</span><p>${T("A spring dress or outfit. Pastels, light prints and florals all work!", "春天的裙子或套装都可以，粉色系、浅色印花、碎花都很好看！")}</p></div></div>`;
-  if (hasM) d += `<div class="card">${BLAZER}<div><span class="label">${T("Gents", "男士")}</span><p>${solem ? T("Business casual with a blazer. Please come in spring colours or with a floral touch!", "商务休闲，加一件西装外套。请穿春天的颜色，或加一点花的点缀！") : T("Smart casual with a blazer, and sneakers are fine. Please come in spring colours or with a floral touch!", "休闲正装，加一件西装外套，穿球鞋也没问题。请穿春天的颜色，或加一点花的点缀！")}</p></div></div>`;
+  if (hasM) d += `<div class="card">${BLAZER}<div><span class="label">${T("Gents", "男士")}</span><p>${solem ? T("Business casual with a blazer, which doesn't need to be floral. Please come in spring colours or with a floral touch!", "商务休闲，加一件西装外套（不用有花）。请穿春天的颜色，或加一点花的点缀！") : T("Smart casual with a blazer, which doesn't need to be floral. Sneakers are fine too. Please come in spring colours or with a floral touch!", "休闲正装，加一件西装外套（不用有花），穿球鞋也没问题。请穿春天的颜色，或加一点花的点缀！")}</p></div></div>`;
   $("#dress").innerHTML = d;
 
 
