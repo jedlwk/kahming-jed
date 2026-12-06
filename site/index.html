@@ -438,6 +438,53 @@ p,h2,h3,.pcap{text-wrap:pretty}
   #dots{right:28px}
 }
 @media (max-height:720px) and (max-width:899px){.page{padding-top:60px}.names .n{font-size:64px}.bigdate .d{font-size:104px}h2{font-size:36px}}
+/* phones: a couple's two answers sit side by side, as they do for three people */
+@media (max-width:899px){
+  .reply:has(.guest + .guest) .opts{grid-template-columns:1fr 1fr;gap:8px}
+  .reply:has(.guest + .guest) .opts span{min-height:46px;padding:6px 8px;gap:6px;font-size:var(--t-small)}
+  .reply:has(.guest + .guest) .opts .ic{width:18px;height:18px}
+  .note-form .err:empty{min-height:0;margin:6px 0}
+  /* the thank-you card has its own heading, so the one above it steps aside.
+     When changing a reply, "Let us know if you can make it!" goes too */
+  #rsvp:has(.confirm) .side{display:none}
+  #rsvp:has(.reply .note) .side > p:not(.note){display:none}
+  .confirm{padding:20px 18px 16px}
+  .confirm .lead{margin-bottom:10px}
+  .confirm .foot{margin:10px 0 8px;padding-top:10px;line-height:1.5}
+  .confirm.trio{padding:14px 14px 10px}
+  .confirm.trio h3{margin:4px 0}
+  .confirm.trio .foot{margin:8px 0 6px}
+  .confirm.trio .who{padding:8px 2px 3px}
+  .confirm.trio .who-top{margin-bottom:4px}
+  .dishline{line-height:1.45}
+}
+/* phones with the browser bars showing (about 390×664 on an iPhone): tighter spacing, so each page fits one screen */
+@media (max-height:780px) and (max-width:899px){
+  .page{padding-top:56px}
+  .page:not(.cover):not(.end){padding-bottom:66px}
+  /* the Next button is just the arrow. The first page still says Scroll */
+  .down{bottom:calc(14px + env(safe-area-inset-bottom))}
+  .down i{width:40px;height:40px}
+  .page:not(.cover) .down span{display:none}
+  h2{margin:6px 0 12px}
+  :where(.side) p{margin-bottom:10px}
+  .meadow img{height:22vh;object-fit:cover;object-position:center bottom}
+  .bigdate{margin:4px 0 14px}
+  .count{margin:4px 0 16px}
+  .map{height:128px}
+  html[lang^=zh] .map{height:120px}
+  .ways .card{padding:9px 12px}
+  html[lang^=zh] .ways p{line-height:1.5}
+  .dress{gap:10px}
+  .dress .card{padding:13px 16px}
+  .swatches{margin:0 0 6px}
+  .sw i{width:34px;height:34px}
+  .reply.trio .guest{padding:10px 0}
+  .reply.trio .guest h3{margin-bottom:6px}
+  .note-form textarea{min-height:96px}
+  .drop{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:10px;padding:10px 14px}
+  .drop small{flex-basis:100%}
+}
 
 /* ---------- envelope ---------- */
 #envelope{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;overflow:hidden;
