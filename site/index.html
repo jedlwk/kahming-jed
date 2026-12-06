@@ -468,7 +468,11 @@ body.solem .env-card{padding-top:8%}
 .env-card .n .amp{font:normal .7em var(--script);color:var(--accent);margin:0 .1em}
 .env-card .d{font:400 11px var(--sans);letter-spacing:.3em;color:var(--soft);margin-top:14px;padding-top:12px;border-top:1px solid var(--gold-soft);position:relative;z-index:2}
 .env-card .sp{position:absolute;bottom:14%;height:82%;width:auto;z-index:1;opacity:.95}
-.env-card .bf{width:30px;margin-top:16px;position:relative;z-index:2;animation:flap .5s ease-in-out infinite alternate}
+.env-card .bf{width:30px;margin-top:16px;position:relative;z-index:2}
+/* the butterfly rests on the card, then flies off once the envelope opens */
+#envelope.open .env-card .bf{animation:cardflap .13s ease-in-out .9s infinite alternate, cardfly 2.8s cubic-bezier(.45,0,.55,1) .9s forwards}
+@keyframes cardflap{to{scale:.45 1}}
+@keyframes cardfly{0%{translate:0 0;rotate:0deg;opacity:1}25%{translate:36px -70px;rotate:14deg}55%{translate:-14px -170px;rotate:-8deg}85%{opacity:1}100%{translate:150px -340px;rotate:22deg;opacity:0}}
 @media (min-width:900px){
   .env-card .for{font-size:24px}
   .env-card .n{font-size:58px;margin:6px 0 4px}
