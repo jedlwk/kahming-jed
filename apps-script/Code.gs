@@ -8,8 +8,8 @@
 const SITE_URL = 'https://jedlwk.github.io/kahming-jed';
 // RSVPs can be changed until this moment (Singapore time).
 const DEADLINE = new Date('2027-01-06T23:59:59+08:00');
-// Who gets an email when someone replies or changes a reply. Empty means the sheet owner.
-const NOTIFY = '';
+// You always get an email for each reply and note. To add more people, use Invites > Set who gets emails.
+// Their addresses are kept in the script's own settings, not in this file, so they never reach the public repo.
 
 const COURSES = ['starter', 'pasta', 'main', 'dessert'];
 const GUESTS = 'Guests';
@@ -28,6 +28,7 @@ function onOpen() {
     .addItem('Set up sheets', 'setup')
     .addItem('Make links for new guests', 'makeLinks')
     .addItem('Refresh summary', 'refreshSummary')
+    .addItem('Set who gets emails', 'setRecipients')
     .addToUi();
 }
 
@@ -142,6 +143,25 @@ function readRsvp_(token, invite) {
   return { people: people, message: mine[0][7] || '', updated: mine[0][9], email: mine[0][11] || '' };
 }
 
+/** Everyone who gets reply and note emails: you, plus anyone added with Set who gets emails. */
+function notifyTo_() {
+  const extra = PropertiesService.getScriptProperties().getProperty('NOTIFY') || '';
+  const all = [Session.getEffectiveUser().getEmail()].concat(extra.split(/[,;\s]+/));
+  const seen = new Set();
+  return all.map(e => e.trim()).filter(e => e && !seen.has(e.toLowerCase()) && seen.add(e.toLowerCase())).join(',');
+}
+
+/** Menu item: asks who else should get emails, and saves it privately. */
+function setRecipients() {
+  const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
+  const now = props.getProperty('NOTIFY') || '';
+  const res = ui.prompt('Who else gets an email?', 'Type their emails, separated by commas. You always get one.\nNow: ' + (now || 'only you'), ui.ButtonSet.OK_CANCEL);
+  if (res.getSelectedButton() !== ui.Button.OK) return;
+  const list = res.getResponseText().split(/[,;\s]+/).filter(e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+  props.setProperty('NOTIFY', list.join(', '));
+  ui.alert(list.length ? 'Emails will also go to ' + list.join(', ') + '.' : 'Emails will go only to you.');
+}
+
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -198,7 +218,7 @@ function saveNote_(body) {
   if (sh.getLastRow() === 0) sh.appendRow(['When', 'Token', 'From', 'Note', 'Photos']);
   sh.appendRow([new Date(), body.t, who, note, photos]);
   const text = (note ? '"' + note + '"\n\n' : '') + (photos ? photos + ' photo(s) added to ' + photoFolder_().getUrl() + '\n\n' : '') + 'Sheet: ' + ss.getUrl();
-  MailApp.sendEmail(NOTIFY || Session.getEffectiveUser().getEmail(), 'A note from ' + who, text);
+  MailApp.sendEmail(notifyTo_(), 'A note from ' + who, text);
   return json_({ ok: true });
 }
 
@@ -255,7 +275,7 @@ function saveRsvp_(e) {
       SpreadsheetApp.getActive().getSheetByName(HISTORY).appendRow([now, token, who, changes.join('\n')]);
       const subject = (before ? 'RSVP changed: ' : 'New RSVP: ') + who;
       const text = changes.join('\n') + (email && !before ? '\nEmail: ' + email : '') + (message && !before ? '\n\nMessage: "' + message + '"' : '') + '\n\nSheet: ' + SpreadsheetApp.getActive().getUrl();
-      MailApp.sendEmail(NOTIFY || Session.getEffectiveUser().getEmail(), subject, text);
+      MailApp.sendEmail(notifyTo_(), subject, text);
     }
     refreshSummary();
     return json_({ ok: true, rsvp: readRsvp_(token, invite), locked: false });
