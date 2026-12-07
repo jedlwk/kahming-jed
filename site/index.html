@@ -200,6 +200,7 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 .cheer.on .cheer-in{transform:none}
 .yay{font:normal clamp(76px,22vw,120px)/1 var(--script);color:var(--accent)}
 .cheer p{font-style:italic;font-size:var(--t-lead);line-height:1.35;margin:8px auto 14px;max-width:320px}
+.cheer p.one{white-space:nowrap;max-width:none}
 .cheer small{font:400 12px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
 .person .menu-head{border-top:0;padding-top:0;margin-top:0}
 .reply{position:relative;background:rgba(255,255,255,.82);border:1px solid var(--line);border-radius:6px;padding:14px 22px 10px;box-shadow:0 16px 36px -24px rgba(61,50,54,.4)}
@@ -298,6 +299,9 @@ fieldset.miss legend{color:var(--accent)}
 fieldset.miss .choice span{border-color:var(--accent);animation:nudge .5s ease 2}
 /* Other Dietary Preferences: a guest who ticks it can skip any dish and tell us what they don't eat */
 .menu-head + fieldset{margin-top:12px}
+.mini-rule{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 16px}
+.mini-rule::before,.mini-rule::after{content:"";width:36px;height:1px;background:var(--gold-soft)}
+.mini-rule i{width:5px;height:5px;border-radius:50%;background:var(--gold-soft)}
 .other{display:block;position:relative}
 .other input{position:absolute;opacity:0;pointer-events:none}
 .other span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;text-align:center;transition:.15s}
@@ -1336,11 +1340,14 @@ function cheer() {
   const box = document.createElement("div");
   box.className = "cheer";
   box.innerHTML = `<div class="cheer-in"><div class="yay">${T("Yay!", "太好了！")}</div>
-    <p>${invite.solem
+    <p class="${invite.solem ? "" : "one"}">${invite.solem
       ? (coming.length > 1 ? T(`We can't wait to see you ${many} at our solemnisation!`, "期待在证婚仪式上见到你们！") : T(`We can't wait to see you at our solemnisation, ${coming[0]}!`, `期待在证婚仪式上见到您，${coming[0]}！`))
-      : (coming.length > 1 ? T(`We can't wait to see you ${many}!`, "期待见到你们！") : T(`We can't wait to see you, ${coming[0]}!`, `期待见到您，${coming[0]}！`))}</p>
+      : (coming.length > 1 ? T(`We can't wait to see you ${many}!`, "期待见到你们！") : T(`We can't wait to see you ${coming[0]}!`, `期待见到您，${coming[0]}！`))}</p>
     <small>${T("Now for the fun part: lunch!", "接下来，来选午餐吧！")}</small></div>`;
   document.body.appendChild(box);
+  // a long name shrinks the line to fit the screen, so it stays on one line
+  const line = box.querySelector("p.one"), room = box.clientWidth - 48;
+  if (line && line.scrollWidth > room) line.style.fontSize = `${parseFloat(getComputedStyle(line).fontSize) * room / line.scrollWidth}px`;
   requestAnimationFrame(() => box.classList.add("on"));
   setTimeout(() => burst(box.querySelector(".yay"), .9, .5), 150);
   setTimeout(() => {
@@ -1363,6 +1370,7 @@ function rsvpStep2() {
           ${COURSES.map(c => `<fieldset><legend>${T(c.label, c.zh)}</legend><div class="choice">
             ${c.options.map(o => `<label><input type="radio" name="${c.key}${i}" value="${esc(o)}" ${draft[i][c.key] === o ? "checked" : ""}><span>${dish(o)}</span></label>`).join("")}
           </div></fieldset>`).join("")}
+          <div class="mini-rule" aria-hidden="true"><i></i></div>
           <label class="other"><input type="checkbox" data-i="${i}" ${draft[i].other ? "checked" : ""}><span><b>${T("Other Dietary Preferences:", "其他饮食要求：")}</b><small>${T("You don't have to pick any dish above.", "上面的菜可以不选。")}</small></span></label>
           <div class="other-box" data-i="${i}" ${draft[i].other ? "" : "hidden"}>
             <p class="note">${T("Tell us what you don't eat, and we'll plan it with the restaurant!", "告诉我们您不吃什么，我们会和餐厅安排！")}</p>
