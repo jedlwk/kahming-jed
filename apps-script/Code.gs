@@ -19,9 +19,8 @@ const SUMMARY = 'Summary';
 const NOTES = 'Notes';
 // Guests columns. The code finds each one by its header, so the order can change.
 // A name can hold English and Chinese, like "Mum / 老妈". The invite shows the Chinese part in Chinese.
-// Food note set to Y lets that invite skip any dish, and gives them a box for other dietary preferences.
 const GUEST_HEADERS = ['Token', 'Guest 1', 'Gender 1 (F/M)', 'Guest 2', 'Gender 2 (F/M)', 'Guest 3', 'Gender 3 (F/M)',
-  'Solemnisation (Y/N)', 'Chinese option (Y/N)', 'Start in Chinese (Y/N)', 'Family (Jed / Kah Ming)', 'Food note (Y/N)', 'Link'];
+  'Solemnisation (Y/N)', 'Chinese option (Y/N)', 'Start in Chinese (Y/N)', 'Family (Jed / Kah Ming)', 'Link'];
 
 /** Adds a menu to the sheet. */
 function onOpen() {
@@ -61,7 +60,7 @@ function guestCols_(header) {
   const at = re => header.findIndex(h => re.test(String(h).trim()));
   return {
     token: at(/^token/i), link: at(/^link/i), solem: at(/^solem/i),
-    zh: at(/^chinese/i), zhFirst: at(/^start in chinese/i), family: at(/^family/i), food: at(/^food note/i),
+    zh: at(/^chinese/i), zhFirst: at(/^start in chinese/i), family: at(/^family/i),
     guests: [1, 2, 3].map(n => ({ name: at(new RegExp('^guest ' + n + '\\b', 'i')), gender: at(new RegExp('^gender ' + n + '\\b', 'i')) }))
       .filter(c => c.name >= 0),
   };
@@ -125,7 +124,6 @@ function findInvite_(token) {
       family: zh || (c.family >= 0 && family_(r[c.family])),
       zh: zh,
       lang: zh && c.zhFirst >= 0 && yes_(r[c.zhFirst]) ? 'zh' : 'en',
-      foodNote: c.food >= 0 && yes_(r[c.food]),
     };
   }
   return null;
@@ -242,6 +240,7 @@ function saveRsvp_(e) {
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json_({ ok: false, error: 'invalid' });
     const valid = people.length === invite.guests.length && people.every(p => p.attending === 'yes' || p.attending === 'no');
     if (!valid) return json_({ ok: false, error: 'invalid' });
+    // anyone coming can tick Other Dietary Preferences and leave a food note
     people.forEach(p => { p.food = p.attending === 'yes' ? String(p.food || '').trim().slice(0, 300) : ''; });
 
     const before = readRsvp_(token, invite);
