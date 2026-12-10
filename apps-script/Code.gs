@@ -21,7 +21,8 @@ const NOTES = 'Notes';
 // A name can hold English and Chinese, like "Mum / 老妈". The invite shows the Chinese part in Chinese.
 const GUEST_HEADERS = ['Token', 'Guest 1', 'Gender 1 (F/M)', 'Guest 2', 'Gender 2 (F/M)', 'Guest 3', 'Gender 3 (F/M)',
   'Solemnisation (Y/N)', 'Chinese option (Y/N)', 'Start in Chinese (Y/N)', 'Family (Jed / Kah Ming)', 'Link',
-  'Reply', 'Notes sent', 'Photos sent'];
+  'Sent?', 'Reply', 'Notes sent', 'Photos sent'];
+// Mark Sent? with DONE once you've sent that invite. The Summary counts a guest as invited from then on.
 // The script fills in the last three. A blank Reply means that invite hasn't replied yet.
 const FILLED = ['Reply', 'Notes sent', 'Photos sent'];
 
@@ -63,14 +64,14 @@ function guestCols_(header) {
   const at = re => header.findIndex(h => re.test(String(h).trim()));
   return {
     token: at(/^token/i), link: at(/^link/i), solem: at(/^solem/i),
-    zh: at(/^chinese/i), zhFirst: at(/^start in chinese/i), family: at(/^family/i),
+    zh: at(/^chinese/i), zhFirst: at(/^start in chinese/i), family: at(/^family/i), sent: at(/^sent/i),
     guests: [1, 2, 3].map(n => ({ name: at(new RegExp('^guest ' + n + '\\b', 'i')), gender: at(new RegExp('^gender ' + n + '\\b', 'i')) }))
       .filter(c => c.name >= 0),
   };
 }
 const yes_ = v => /^y/i.test(String(v || '').trim());
-// Family can say whose family it is, like "Jed" or "Kah Ming". Anything except blank or N counts.
-const family_ = v => { const t = String(v || '').trim(); return !!t && !/^no?$/i.test(t); };
+// Family can say whose family it is, like "Jed" or "Kah Ming", and Sent? can say DONE. Anything except blank or N counts.
+const marked_ = v => { const t = String(v || '').trim(); return !!t && !/^no?$/i.test(t); };
 function guestsIn_(r, c) {
   return c.guests.map(g => ({
     name: String(r[g.name] || '').trim(),
@@ -124,7 +125,7 @@ function findInvite_(token) {
     return {
       guests: guestsIn_(r, c),
       solem: c.solem >= 0 && yes_(r[c.solem]),
-      family: zh || (c.family >= 0 && family_(r[c.family])),
+      family: zh || (c.family >= 0 && marked_(r[c.family])),
       zh: zh,
       lang: zh && c.zhFirst >= 0 && yes_(r[c.zhFirst]) ? 'zh' : 'en',
     };
@@ -313,7 +314,10 @@ function refreshSummary() {
   const resp = ss.getSheetByName(RESPONSES).getDataRange().getValues().slice(1);
   const nsh = ss.getSheetByName(NOTES);
   const notes = nsh ? nsh.getDataRange().getValues().slice(1) : [];
-  // one entry per guest on the Guests tab, with their Responses row once they reply
+  const wrote = new Set(notes.filter(x => String(x[3] || '').trim()).map(x => String(x[1])));
+  const shared = new Set(notes.filter(x => Number(x[4]) > 0).map(x => String(x[1])));
+  // one entry per guest on the Guests tab, with their Responses row once they reply.
+  // An invite counts as sent once Sent? is marked, or once they reply or send a note.
   const invites = [], people = [];
   grows.slice(1).forEach(r => {
     const guests = guestsIn_(r, gc);
@@ -321,14 +325,15 @@ function refreshSummary() {
     const token = String(r[gc.token] || '').trim();
     const solem = gc.solem >= 0 && yes_(r[gc.solem]);
     const replies = repliesFor_(resp, token, guests);
-    invites.push({ token: token, replied: replies.some(Boolean) });
-    replies.forEach(x => people.push({ solem: solem, r: x }));
+    const replied = replies.some(Boolean);
+    const sent = gc.sent < 0 || marked_(r[gc.sent]) || replied || wrote.has(token) || shared.has(token);
+    invites.push({ token: token, sent: sent, replied: replied });
+    replies.forEach(x => people.push({ solem: solem, sent: sent, r: x }));
   });
-  const replied = people.filter(p => p.r), coming = replied.filter(p => p.r[2] === 'Yes');
-  const solem = people.filter(p => p.solem), solemReplied = solem.filter(p => p.r), solemComing = solemReplied.filter(p => p.r[2] === 'Yes');
-  const links = invites.filter(v => v.token);
-  const wrote = new Set(notes.filter(x => String(x[3] || '').trim()).map(x => String(x[1])));
-  const shared = new Set(notes.filter(x => Number(x[4]) > 0).map(x => String(x[1])));
+  const invited = people.filter(p => p.sent), replied = people.filter(p => p.r), coming = replied.filter(p => p.r[2] === 'Yes');
+  const solem = people.filter(p => p.solem), solemInvited = solem.filter(p => p.sent);
+  const solemReplied = solem.filter(p => p.r), solemComing = solemReplied.filter(p => p.r[2] === 'Yes');
+  const sentInvites = invites.filter(v => v.sent);
   const now = new Date(), day = 864e5;
 
   const out = [], heads = [];
@@ -336,9 +341,10 @@ function refreshSummary() {
   const add = (item, n, of, what) => out.push([item, n, of ? Math.round(n / of * 100) + '%' : '', of ? 'of ' + of + ' ' + what : '']);
 
   head('Replies');
-  add('Guests invited', people.length);
-  add('Replied', replied.length, people.length, 'invited');
-  add('Waiting on', people.length - replied.length, people.length, 'invited');
+  add('Guests on the list', people.length);
+  add('Invited', invited.length, people.length, 'on the list');
+  add('Replied', replied.length, invited.length, 'invited');
+  add('Waiting on', invited.length - replied.length, invited.length, 'invited');
   add('Coming', coming.length, replied.length, 'replied');
   add("Can't make it", replied.length - coming.length, replied.length, 'replied');
   add('Changed their reply', replied.filter(p => Number(p.r[10]) > 0).length, replied.length, 'replied');
@@ -346,15 +352,18 @@ function refreshSummary() {
   add('Days left to reply (by ' + Utilities.formatDate(DEADLINE, 'Asia/Singapore', 'dd MMM yyyy') + ')', Math.max(0, Math.ceil((DEADLINE - now) / day)));
 
   head('Invites');
-  add('Invite links', links.length);
-  add('Replied', links.filter(v => v.replied).length, links.length, 'invites');
-  add('Waiting on', links.filter(v => !v.replied).length, links.length, 'invites');
+  add('Invites on the list', invites.length);
+  add('Sent', sentInvites.length, invites.length, 'on the list');
+  add('Not sent yet', invites.length - sentInvites.length, invites.length, 'on the list');
+  add('Replied', sentInvites.filter(v => v.replied).length, sentInvites.length, 'sent');
+  add('Waiting on', sentInvites.filter(v => !v.replied).length, sentInvites.length, 'sent');
 
   head('Solemnisation');
-  add('Guests invited', solem.length);
-  add('Coming', solemComing.length, solem.length, 'invited');
-  add("Can't make it", solemReplied.length - solemComing.length, solem.length, 'invited');
-  add('Waiting on', solem.length - solemReplied.length, solem.length, 'invited');
+  add('Guests on the list', solem.length);
+  add('Invited', solemInvited.length, solem.length, 'on the list');
+  add('Coming', solemComing.length, solemInvited.length, 'invited');
+  add("Can't make it", solemReplied.length - solemComing.length, solemInvited.length, 'invited');
+  add('Waiting on', solemInvited.length - solemReplied.length, solemInvited.length, 'invited');
 
   head('Lunch');
   add('Guests coming', coming.length);
@@ -367,9 +376,9 @@ function refreshSummary() {
   add('Food notes', coming.filter(p => String(p.r[12] || '').trim()).length, coming.length, 'coming');
 
   head('Notes and photos');
-  add('Invites that sent a note', links.filter(v => wrote.has(v.token)).length, links.length, 'invites');
+  add('Invites that sent a note', sentInvites.filter(v => wrote.has(v.token)).length, sentInvites.length, 'sent');
   add('Notes sent', notes.filter(x => String(x[3] || '').trim()).length);
-  add('Invites that sent photos', links.filter(v => shared.has(v.token)).length, links.length, 'invites');
+  add('Invites that sent photos', sentInvites.filter(v => shared.has(v.token)).length, sentInvites.length, 'sent');
   add('Photos sent', notes.reduce((n, x) => n + Number(x[4] || 0), 0));
 
   const sh = ss.getSheetByName(SUMMARY);
