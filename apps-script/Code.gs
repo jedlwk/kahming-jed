@@ -375,11 +375,14 @@ function refreshSummary() {
   });
   add('Food notes', coming.filter(p => String(p.r[12] || '').trim()).length, coming.length, 'coming');
 
+  // the note box sits below the reply, so notes and photos are out of the invites that replied
   head('Notes and photos');
-  add('Invites that sent a note', sentInvites.filter(v => wrote.has(v.token)).length, sentInvites.length, 'sent');
+  const answered = invites.filter(v => v.replied);
+  add('Invites that sent a note', answered.filter(v => wrote.has(v.token)).length, answered.length, 'invites replied');
   add('Notes sent', notes.filter(x => String(x[3] || '').trim()).length);
-  add('Invites that sent photos', sentInvites.filter(v => shared.has(v.token)).length, sentInvites.length, 'sent');
+  add('Invites that sent photos', answered.filter(v => shared.has(v.token)).length, answered.length, 'invites replied');
   add('Photos sent', notes.reduce((n, x) => n + Number(x[4] || 0), 0));
+  add("Sent a note or photos but haven't replied", invites.filter(v => !v.replied && (wrote.has(v.token) || shared.has(v.token))).length);
 
   const sh = ss.getSheetByName(SUMMARY);
   sh.getRange(1, 1, Math.max(sh.getLastRow(), out.length + 1), Math.max(sh.getLastColumn(), 4)).clear();
