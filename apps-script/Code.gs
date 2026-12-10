@@ -55,7 +55,7 @@ function setup() {
   make(HISTORY, ['When', 'Token', 'Invite', 'Change']);
   make(NOTES, ['When', 'Token', 'From', 'Note', 'Photos']);
   photoFolder_();
-  make(SUMMARY, ['Item', 'Count']);
+  make(SUMMARY, ['Item', 'Count', '%', 'Out of']);
 }
 
 /** Finds each Guests column by its header. */
@@ -305,29 +305,86 @@ function describe_(p) {
   return 'coming (' + COURSES.map(c => p[c] || 'no ' + c).join(', ') + (p.food ? ', food note: "' + p.food + '"' : '') + ')';
 }
 
-/** Counts replies and dishes for the restaurant, and fills in Reply, Notes sent and Photos sent on Guests. */
+/** Fills in the Summary tab, with a % next to most counts, then the Guests columns. */
 function refreshSummary() {
   const ss = SpreadsheetApp.getActive();
   const grows = ss.getSheetByName(GUESTS).getDataRange().getValues();
   const gc = guestCols_(grows[0]);
-  const invited = grows.slice(1).reduce((n, r) => n + guestsIn_(r, gc).length, 0);
   const resp = ss.getSheetByName(RESPONSES).getDataRange().getValues().slice(1);
-  const yes = resp.filter(r => r[2] === 'Yes');
-  const out = [
-    ['Invited', invited],
-    ['Replied', resp.length],
-    ['Coming', yes.length],
-    ["Can't make it", resp.length - yes.length],
-    ['Waiting on', invited - resp.length],
-    ['', ''],
-  ];
+  const nsh = ss.getSheetByName(NOTES);
+  const notes = nsh ? nsh.getDataRange().getValues().slice(1) : [];
+  // one entry per guest on the Guests tab, with their Responses row once they reply
+  const invites = [], people = [];
+  grows.slice(1).forEach(r => {
+    const guests = guestsIn_(r, gc);
+    if (!guests.length) return;
+    const token = String(r[gc.token] || '').trim();
+    const solem = gc.solem >= 0 && yes_(r[gc.solem]);
+    const replies = repliesFor_(resp, token, guests);
+    invites.push({ token: token, replied: replies.some(Boolean) });
+    replies.forEach(x => people.push({ solem: solem, r: x }));
+  });
+  const replied = people.filter(p => p.r), coming = replied.filter(p => p.r[2] === 'Yes');
+  const solem = people.filter(p => p.solem), solemReplied = solem.filter(p => p.r), solemComing = solemReplied.filter(p => p.r[2] === 'Yes');
+  const links = invites.filter(v => v.token);
+  const wrote = new Set(notes.filter(x => String(x[3] || '').trim()).map(x => String(x[1])));
+  const shared = new Set(notes.filter(x => Number(x[4]) > 0).map(x => String(x[1])));
+  const now = new Date(), day = 864e5;
+
+  const out = [], heads = [];
+  const head = title => { if (out.length) out.push(['', '', '', '']); heads.push(out.length); out.push([title, '', '', '']); };
+  const add = (item, n, of, what) => out.push([item, n, of ? Math.round(n / of * 100) + '%' : '', of ? 'of ' + of + ' ' + what : '']);
+
+  head('Replies');
+  add('Guests invited', people.length);
+  add('Replied', replied.length, people.length, 'invited');
+  add('Waiting on', people.length - replied.length, people.length, 'invited');
+  add('Coming', coming.length, replied.length, 'replied');
+  add("Can't make it", replied.length - coming.length, replied.length, 'replied');
+  add('Changed their reply', replied.filter(p => Number(p.r[10]) > 0).length, replied.length, 'replied');
+  add('Replied in the last 7 days', replied.filter(p => p.r[8] instanceof Date && now - p.r[8] < 7 * day).length);
+  add('Days left to reply (by ' + Utilities.formatDate(DEADLINE, 'Asia/Singapore', 'dd MMM yyyy') + ')', Math.max(0, Math.ceil((DEADLINE - now) / day)));
+
+  head('Invites');
+  add('Invite links', links.length);
+  add('Replied', links.filter(v => v.replied).length, links.length, 'invites');
+  add('Waiting on', links.filter(v => !v.replied).length, links.length, 'invites');
+
+  head('Solemnisation');
+  add('Guests invited', solem.length);
+  add('Coming', solemComing.length, solem.length, 'invited');
+  add("Can't make it", solemReplied.length - solemComing.length, solem.length, 'invited');
+  add('Waiting on', solem.length - solemReplied.length, solem.length, 'invited');
+
+  head('Lunch');
+  add('Guests coming', coming.length);
   const menu = { starter: ['Burrata', 'Foie Gras'], pasta: ['Stracciatella', 'Wagyu Beef Cheek'], main: ['Cod Fish', 'Beef Striploin'], dessert: ['Tiramisu', 'Cheesecake'] };
-  COURSES.forEach((c, j) => menu[c].forEach(dish => out.push([dish, yes.filter(r => r[3 + j] === dish).length])));
-  out.push(['Food notes', yes.filter(r => r[12]).length]);
+  COURSES.forEach((c, j) => {
+    const course = c[0].toUpperCase() + c.slice(1);
+    menu[c].forEach(dish => add(course + ': ' + dish, coming.filter(p => p.r[3 + j] === dish).length, coming.length, 'coming'));
+    add(course + ': none picked', coming.filter(p => !p.r[3 + j]).length, coming.length, 'coming');
+  });
+  add('Food notes', coming.filter(p => String(p.r[12] || '').trim()).length, coming.length, 'coming');
+
+  head('Notes and photos');
+  add('Invites that sent a note', links.filter(v => wrote.has(v.token)).length, links.length, 'invites');
+  add('Notes sent', notes.filter(x => String(x[3] || '').trim()).length);
+  add('Invites that sent photos', links.filter(v => shared.has(v.token)).length, links.length, 'invites');
+  add('Photos sent', notes.reduce((n, x) => n + Number(x[4] || 0), 0));
+
   const sh = ss.getSheetByName(SUMMARY);
-  sh.getRange(2, 1, Math.max(sh.getLastRow(), out.length + 1), 2).clearContent();
-  sh.getRange(2, 1, out.length, 2).setValues(out);
+  sh.getRange(1, 1, Math.max(sh.getLastRow(), out.length + 1), Math.max(sh.getLastColumn(), 4)).clear();
+  sh.getRange(1, 1, 1, 4).setValues([['Item', 'Count', '%', 'Out of']]).setFontWeight('bold');
+  sh.getRange(2, 1, out.length, 4).setValues(out);
+  heads.forEach(i => sh.getRange(i + 2, 1).setFontWeight('bold'));
+  sh.autoResizeColumns(1, 4);
   refreshGuests_();
+}
+
+/** The Responses rows for one invite, in guest order. A guest renamed after replying still matches by position. */
+function repliesFor_(resp, token, guests) {
+  const mine = token ? resp.filter(x => String(x[0]) === token) : [];
+  return guests.map((g, i) => mine.find(x => x[1] === g.name) || (mine.length === guests.length ? mine[i] : null));
 }
 
 /** Shows on each Guests row whether they replied, and how many notes and photos they sent. */
@@ -351,7 +408,7 @@ function refreshGuests_() {
     const token = String(r[c.token] || '').trim();
     const guests = guestsIn_(r, c);
     if (!token || !guests.length) return ['', '', ''];
-    const replies = guests.map(g => resp.find(x => String(x[0]) === token && x[1] === g.name)).filter(Boolean);
+    const replies = repliesFor_(resp, token, guests).filter(Boolean);
     const coming = replies.filter(x => x[2] === 'Yes').length;
     const reply = !replies.length ? '' : coming === guests.length ? 'Coming' : !coming ? 'Not coming' : coming + ' of ' + guests.length + ' coming';
     const sent = notes.filter(x => String(x[1]) === token);
