@@ -192,7 +192,7 @@ form{text-align:left}
 .menu.show{display:block}
 .menu fieldset{border:0;padding:0;margin:0 0 12px}
 .menu legend{font:500 12px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
-textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;font-size:var(--t-small);background:#fff;color:var(--ink);resize:vertical}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;font-size:max(16px, var(--t-small));background:#fff;color:var(--ink);resize:vertical}
 textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 .cheer{position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;background:var(--paper) url(assets/paper.webp) repeat;background-size:600px auto;opacity:0;transition:opacity .45s ease;pointer-events:none;text-align:center;padding:24px}
 .cheer.on{opacity:1;pointer-events:auto}
@@ -325,11 +325,12 @@ p,h2,h3,.pcap{text-wrap:pretty}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
 .thumb{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--paper-2)}
 .thumb img{width:100%;height:100%;object-fit:cover}
-.thumb button{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(62,51,53,.7);color:#fff;font:16px/24px var(--sans);cursor:pointer;padding:0}
-.thumb i{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(250,246,239,.7);font:500 12px var(--sans);letter-spacing:.1em;color:var(--accent);font-style:normal}
+.thumb button{position:absolute;z-index:1;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(62,51,53,.7);color:#fff;font:16px/24px var(--sans);cursor:pointer;padding:0}
+.thumb i{position:absolute;inset:0;pointer-events:none;display:none;align-items:center;justify-content:center;background:rgba(250,246,239,.7);font:500 12px var(--sans);letter-spacing:.1em;color:var(--accent);font-style:normal}
 .thumb.up i,.thumb.ok i,.thumb.bad i{display:flex}
 .thumb.ok i{background:rgba(250,246,239,.35);font-size:22px}
-.thumb.up button,.thumb.ok button{display:none}
+.thumb.up button,.thumb.ok button,.sending .thumb button{display:none}
+.sending .drop{opacity:.5;pointer-events:none}
 #music{position:fixed;top:12px;right:12px;z-index:40;width:44px;height:44px;border-radius:50%;border:1px solid var(--gold-soft);background:rgba(250,246,239,.9);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--gold)}
 #music svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #music.on svg{animation:spin 6s linear infinite}
@@ -690,6 +691,8 @@ body.solem .env-card{padding-top:8%}
 .fleck{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3cf,#d7b36a 60%,#b8924f)}
 .petal{width:16px;height:20px;border-radius:80% 0 80% 0}
 
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;margin:0;font:italic 400 20px var(--serif);color:var(--soft)}
+#nolink .btn{margin-top:18px}
 #nolink{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
 .demo-bar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:80;font:12px var(--sans);background:var(--ink);color:#fff;border-radius:999px;padding:7px 14px;display:flex;gap:10px;flex-wrap:wrap;max-width:94vw;justify-content:center;opacity:.85}
 .demo-bar a{color:#fff;opacity:.7}
@@ -992,7 +995,9 @@ html[lang^=zh] .env-card .n{font-size:clamp(24px,7vw,40px)}
   <h1 class="names" style="margin:0"><span class="n" style="font-size:60px">kah ming</span><span class="amp">&amp;</span><span class="n" style="font-size:60px">jed</span></h1>
   <h2 style="font-size:32px;margin-top:20px">This invitation is personal</h2>
   <p class="muted" id="nolinkMsg">Please open the link we sent you.</p>
+  <button class="btn" type="button" id="retry" hidden>Try again</button>
 </div>
+<p id="loading" aria-live="polite">Opening your invitation…</p>
 
 <script>
 /* =========================================================
@@ -1009,6 +1014,7 @@ const CONFIG = {
   MUSIC: "builtin",                        // "builtin" plays Jesu, Joy on harp; or a file path like "assets/music.mp3"
 };
 
+// Keep the dishes the same as MENU in apps-script/Code.gs, which refuses any other dish.
 const COURSES = [
   { key: "starter", label: "Starter", zh: "前菜", options: ["Burrata", "Foie Gras"] },
   { key: "pasta",   label: "Pasta",   zh: "意面", options: ["Stracciatella", "Wagyu Beef Cheek"] },
@@ -1057,11 +1063,19 @@ async function api(method, body) {
     return { ok: true, rsvp: saved, locked };
   }
   if (method === "GET") {
-    const r = await fetch(CONFIG.API_URL + "?t=" + encodeURIComponent(token));
-    return r.json();
+    const stop = window.AbortController ? new AbortController() : null;
+    const timer = stop && setTimeout(() => stop.abort(), 30000);
+    try {
+      const r = await fetch(CONFIG.API_URL + "?t=" + encodeURIComponent(token), stop ? { signal: stop.signal } : {});
+      return await r.json();
+    } finally { clearTimeout(timer); }
   }
-  const r = await fetch(CONFIG.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ t: token, ...body }) });
-  return r.json();
+  const stop = window.AbortController ? new AbortController() : null;
+  const timer = stop && setTimeout(() => stop.abort(), 90000);
+  try {
+    const r = await fetch(CONFIG.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ t: token, ...body }), ...(stop ? { signal: stop.signal } : {}) });
+    return await r.json();
+  } finally { clearTimeout(timer); }
 }
 /* ---------- language: English for everyone, with Chinese as an option on family invites ---------- */
 let LANG = "en";
@@ -1222,25 +1236,28 @@ function renderRsvp(editing) {
     rsvpView = "done";
     $("#rsvpNote").textContent = "";
     const ppl = gs.map((g, i) => ({ name: gname(g), ...(rsvp.people[i] || {}) }));
-    const yes = ppl.filter(p => p.attending === "yes"), no = ppl.filter(p => p.attending !== "yes");
+    const yes = ppl.filter(p => p.attending === "yes"), no = ppl.filter(p => p.attending === "no"), wait = ppl.filter(p => !p.attending);
     const list = arr => esc(joinNames(arr.map(p => p.name), T("and", "")));
     const line = invite.solem && yes.length
         ? T(`See you at 10.30am for our solemnisation, and lunch after.${no.length ? ` We'll miss you, ${list(no)}.` : ""}`, `上午10:30证婚仪式见，然后一起吃午饭！${no.length ? `会想念${list(no)}的。` : ""}`)
-      : !no.length ? (ppl.length > 1 ? T("Your seats are saved for lunch on 06 March 2027.", "位子帮你们留好了，3月6日见！") : T("Your seat is saved for lunch on 06 March 2027.", "位子帮您留好了，3月6日见！"))
-      : !yes.length ? T("We'll miss you, but we understand.", `会想念${youZ()}的，我们明白！`)
-      : T(`We've saved a seat for ${list(yes)}, and we'll miss you, ${list(no)}.`, `${list(yes)}的位子留好了，也会想念${list(no)}的。`);
+      : !no.length && !wait.length ? (ppl.length > 1 ? T("Your seats are saved for lunch on 06 March 2027.", "位子帮你们留好了，3月6日见！") : T("Your seat is saved for lunch on 06 March 2027.", "位子帮您留好了，3月6日见！"))
+      : !yes.length ? (wait.length ? T(`We'll miss you, ${list(no)}.`, `会想念${list(no)}的。`) : T("We'll miss you, but we understand.", `会想念${youZ()}的，我们明白！`))
+      : no.length ? T(`We've saved a seat for ${list(yes)}, and we'll miss you, ${list(no)}.`, `${list(yes)}的位子留好了，也会想念${list(no)}的。`)
+      : T(`We've saved a seat for ${list(yes)}.`, `${list(yes)}的位子留好了。`);
+    const waitLine = !wait.length ? "" : locked ? T(`We didn't get ${list(wait)}'s reply.`, `没有收到${list(wait)}的回复。`)
+      : T(`We don't have ${list(wait)}'s reply yet. Tap Change my reply to add it.`, `还没收到${list(wait)}的回复，点「修改回复」补上吧。`);
     body.innerHTML = `<div class="confirm${gs.length > 1 ? " trio" : ""}">
       <span class="label">${T("Reply received", "收到回复啦")}</span>
       <h3>${T(`Thank you, ${joinNames(ppl.map(p => nameTag(p.name)))}!`, `谢谢${joinNames(ppl.map(p => nameTag(p.name)))}！`)}</h3>
-      <p class="lead">${line}</p>
+      <p class="lead">${yes.length || no.length ? line : ""}${waitLine ? ` ${waitLine}` : ""}</p>
       ${ppl.map(p => `<div class="who">
-        <div class="who-top"><b>${esc(p.name)}</b><span class="tag ${p.attending === "yes" ? "yes" : "no"}">${p.attending === "yes" ? T("Attending", "会来") : T("Can't make it", "来不了")}</span></div>
+        <div class="who-top"><b>${esc(p.name)}</b><span class="tag ${p.attending === "yes" ? "yes" : "no"}">${p.attending === "yes" ? T("Attending", "会来") : p.attending === "no" ? T("Can't make it", "来不了") : T("No reply yet", "还没回复")}</span></div>
         ${p.attending !== "yes" ? "" : gs.length > 1
           ? `${COURSES.some(c => p[c.key]) ? `<p class="dishline">${COURSES.filter(c => p[c.key]).map(c => `<span class="nm">${dishName(p[c.key])}</span>`).join(" · ")}</p>` : ""}${p.food ? `<p class="dishline">${T("Other: ", "其他：")}${esc(p.food)}</p>` : ""}`
           : `<dl class="dishes">${COURSES.filter(c => p[c.key]).map(c => `<dt>${T(c.label, c.zh)}</dt><dd>${dishName(p[c.key])}</dd>`).join("")}${p.food ? `<dt>${T("Other", "其他")}</dt><dd>${esc(p.food)}</dd>` : ""}</dl>`}
       </div>`).join("")}
       ${locked ? `<p class="foot">${CLOSED}</p>`
-               : `<p class="foot">${rsvp.email && yes.length ? `<span id="mailLine">${T("Updates will go to", "消息会发到")} <b>${esc(rsvp.email)}</b>${T(".", "。")} <button type="button" class="linkbtn" id="mailBtn">${T("Change", "修改")}</button></span><br>` : ""}${T("Plans changed? You can update this until 06&nbsp;January&nbsp;2027.", "计划有变？1月6日前都可以改。")}</p>
+               : `<p class="foot">${rsvp.email && yes.length && !wait.length ? `<span id="mailLine">${T("Updates will go to", "消息会发到")} <b>${esc(rsvp.email)}</b>${T(".", "。")} <button type="button" class="linkbtn" id="mailBtn">${T("Change", "修改")}</button></span><br>` : ""}${T("Plans changed? You can update this until 06&nbsp;January&nbsp;2027.", "计划有变？1月6日前都可以改。")}</p>
                   <div class="row"><button class="btn" type="button" id="editBtn">${T("Change my reply", "修改回复")}</button></div>`}
     </div>`;
     const b = $("#editBtn"); if (b) b.onclick = () => renderRsvp(true);
@@ -1474,11 +1491,13 @@ async function sendRsvp(btn, err) {
 }
 
 /* ---------- notes and photos ---------- */
-let picked = [];
+// each picked photo is { file, url, done, bad }. done means it reached the Drive folder.
+let picked = [], noteSending = false;
 function renderNotes(keep) {
+  if (keep && noteSending) return;  // mid-send; redrawing now would undo the progress
   const typed = keep && $("#note") ? $("#note").value : "";
   if (keep && !$("#noteForm")) return;  // a thank-you is showing; leave it
-  if (!keep) picked = [];
+  if (!keep) { picked.forEach(p => URL.revokeObjectURL(p.url)); picked = []; }
   $("#noteBody").innerHTML = `<form class="note-form" id="noteForm" novalidate>
     <label class="label" for="note" style="display:block;margin-bottom:8px">${T("Your note", "您的留言")}</label>
     <textarea id="note" maxlength="2000" placeholder="${T("Dear kah ming & jed…", "亲爱的 kah ming & jed……")}">${esc(typed)}</textarea>
@@ -1493,67 +1512,96 @@ function renderNotes(keep) {
     <div class="row"><button class="btn solid" type="submit" id="noteSend">${T("Send to us", "发送给我们")}</button></div>
   </form>`;
   $("#photoIn").onchange = e => {
+    if (noteSending) return;
     for (const f of e.target.files) if (f.type.startsWith("image/") && picked.length < 30) picked.push({ file: f, url: URL.createObjectURL(f) });
     e.target.value = "";
     drawThumbs();
   };
-  $("#thumbs").onclick = e => { const b = e.target.closest("[data-drop]"); if (b) { picked.splice(+b.dataset.drop, 1); drawThumbs(); } };
+  $("#thumbs").onclick = e => {
+    const b = e.target.closest("[data-drop]");
+    if (!b || noteSending) return;
+    const [p] = picked.splice(+b.dataset.drop, 1);
+    if (p) URL.revokeObjectURL(p.url);
+    drawThumbs();
+  };
   $("#noteForm").onsubmit = sendNote;
   if (keep) drawThumbs();
 }
 function drawThumbs() {
-  $("#thumbs").innerHTML = picked.map((p, i) => `<div class="thumb"><img src="${p.url}" alt=""><button type="button" data-drop="${i}" aria-label="${T("Take out this photo", "拿掉这张照片")}">&times;</button><i></i></div>`).join("");
+  $("#thumbs").innerHTML = picked.map((p, i) => `<div class="thumb${p.done ? " ok" : p.bad ? " bad" : ""}"><img src="${p.url}" alt=""><button type="button" data-drop="${i}" aria-label="${T("Take out this photo", "拿掉这张照片")}">&times;</button><i>${p.done ? "✓" : p.bad ? T("Didn't send", "没传成功") : ""}</i></div>`).join("");
 }
 // Shrink each photo before sending so uploads stay quick on mobile data
 function shrink(file) {
   return new Promise((res, rej) => {
-    const im = new Image();
+    const im = new Image(), src = URL.createObjectURL(file);
     im.onload = () => {
-      const k = Math.min(1, 2000 / Math.max(im.width, im.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-      res(c.toDataURL("image/jpeg", .85).split(",")[1]);
+      try {
+        const k = Math.min(1, 2000 / Math.max(im.width, im.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        const data = c.toDataURL("image/jpeg", .85).split(",")[1];
+        c.width = c.height = 0;  // gives the memory back, which matters on iPhones after many photos
+        if (!data) throw new Error("empty");
+        res(data);
+      } catch (x) { rej(x); } finally { URL.revokeObjectURL(src); }
     };
-    im.onerror = rej;
-    im.src = URL.createObjectURL(file);
+    im.onerror = () => { URL.revokeObjectURL(src); rej(new Error("unreadable")); };
+    im.src = src;
   });
 }
 async function sendNote(e) {
   e.preventDefault();
-  const note = $("#note").value.trim(), err = $("#noteErr"), btn = $("#noteSend");
+  if (noteSending) return;
+  const note = $("#note").value.trim(), err = $("#noteErr"), btn = $("#noteSend"), form = $("#noteForm");
   err.textContent = "";
   if (!note && !picked.length) { err.textContent = T("Write us a note or add a photo first.", "写几句话，或上传一张照片吧。"); return; }
-  btn.disabled = true;
-  const tiles = $$("#thumbs .thumb");
-  let sent = 0;
-  for (let i = 0; i < picked.length; i++) {
-    btn.textContent = T(`Sending photo ${i + 1} of ${picked.length}…`, `正在上传第${i + 1}张，共${picked.length}张…`);
-    tiles[i].className = "thumb up"; tiles[i].querySelector("i").textContent = T("Sending", "上传中");
-    try {
-      const data = await shrink(picked[i].file);
-      const r = await api("POST", { action: "photo", type: "image/jpeg", data });
-      if (!r.ok) throw new Error();
-      sent++; tiles[i].className = "thumb ok"; tiles[i].querySelector("i").textContent = "✓";
-    } catch (x) { tiles[i].className = "thumb bad"; tiles[i].querySelector("i").textContent = T("Didn't send", "没传成功"); }
-  }
-  btn.textContent = T("Sending…", "发送中…");
+  // the list is fixed while sending: adding and removing photos is off until it ends
+  noteSending = true; btn.disabled = true; form.classList.add("sending");
+  const stop = msg => { noteSending = false; form.classList.remove("sending"); btn.disabled = false; btn.textContent = T("Try again", "再试一次"); err.textContent = msg; };
+  const batch = picked.slice(), tiles = $$("#thumbs .thumb");
   try {
+    const todo = batch.filter(p => !p.done);
+    let n = 0;
+    for (const p of batch) {
+      if (p.done) continue;
+      const tile = tiles[batch.indexOf(p)];
+      n++;
+      btn.textContent = T(`Sending photo ${n} of ${todo.length}…`, `正在上传第${n}张，共${todo.length}张…`);
+      tile.className = "thumb up"; tile.querySelector("i").textContent = T("Sending", "上传中");
+      try {
+        const data = await shrink(p.file);
+        const r = await api("POST", { action: "photo", type: "image/jpeg", data });
+        if (!r.ok) throw new Error();
+        p.done = true; p.bad = false;
+        tile.className = "thumb ok"; tile.querySelector("i").textContent = "✓";
+      } catch (x) {
+        p.bad = true;
+        tile.className = "thumb bad"; tile.querySelector("i").textContent = T("Didn't send", "没传成功");
+      }
+    }
+    const sent = batch.filter(p => p.done).length;
+    // nothing to save: no note, and no photo got through
+    if (!note && !sent) return stop(T("Your photos didn't send. Please try again, or take out the ones that didn't send.", "照片没传成功。请再试一次，或拿掉没传成功的照片。"));
+    btn.textContent = T("Sending…", "发送中…");
     const r = await api("POST", { action: "note", note, photos: sent });
     if (!r.ok) throw new Error();
+    noteSending = false;
+    // the ones that didn't send wait for Send another
+    const left = batch.filter(p => !p.done);
+    batch.filter(p => p.done).forEach(p => URL.revokeObjectURL(p.url));
+    picked = [];
+    $("#noteBody").innerHTML = `<div class="card" style="text-align:center"><span class="label">${T("Thank you", "谢谢")}</span>
+      <p style="font-size:var(--t-lead);font-style:italic;margin:6px 0 8px">${T("We got it, and it means a lot!", "收到了，我们好感动！")}</p>
+      ${sent ? `<p class="muted">${T(`${sent} photo${sent > 1 ? "s" : ""} added.`, `已上传${sent}张照片。`)}</p>` : ""}
+      ${left.length ? `<p class="note">${T(`${left.length} photo${left.length > 1 ? "s" : ""} didn't send. Tap Send another to try ${left.length > 1 ? "them" : "it"} again.`, `${left.length}张照片没传成功，点「再写一条」可以再试一次。`)}</p>` : ""}
+      ${demoMode ? `<p class="note">${T("Preview mode: nothing was saved.", "预览模式：未保存任何内容。")}</p>` : ""}
+      <div class="row" style="margin-top:10px"><button class="btn" type="button" id="noteAgain">${T("Send another", "再写一条")}</button></div></div>`;
+    $("#noteAgain").onclick = () => { renderNotes(); picked = left.map(p => ({ file: p.file, url: p.url })); drawThumbs(); };
   } catch (x) {
-    btn.disabled = false; btn.textContent = T("Try again", "再试一次");
-    err.textContent = T("Something went wrong. Please try again in a moment.", "好像出了点问题，请稍后再试一次。");
-    return;
+    // the photos that went through stay marked, so Try again only sends the rest
+    stop(T("Something went wrong. Please try again in a moment.", "好像出了点问题，请稍后再试一次。"));
   }
-  const missed = picked.length - sent;
-  $("#noteBody").innerHTML = `<div class="card" style="text-align:center"><span class="label">${T("Thank you", "谢谢")}</span>
-    <p style="font-size:var(--t-lead);font-style:italic;margin:6px 0 8px">${T("We got it, and it means a lot!", "收到了，我们好感动！")}</p>
-    ${sent ? `<p class="muted">${T(`${sent} photo${sent > 1 ? "s" : ""} added.`, `已上传${sent}张照片。`)}</p>` : ""}
-    ${missed ? `<p class="note">${T(`${missed} photo${missed > 1 ? "s" : ""} didn't send. You can try them again.`, `${missed}张照片没传成功，可以再试一次。`)}</p>` : ""}
-    ${demoMode ? `<p class="note">${T("Preview mode: nothing was saved.", "预览模式：未保存任何内容。")}</p>` : ""}
-    <div class="row" style="margin-top:10px"><button class="btn" type="button" id="noteAgain">${T("Send another", "再写一条")}</button></div></div>`;
-  $("#noteAgain").onclick = () => renderNotes();
 }
 
 /* ---------- music: starts when the page opens, with a button to pause ---------- */
@@ -1924,13 +1972,19 @@ function phoneFrame() {
   $$("[data-cal]").forEach(b => b.onclick = () => calendar(b.dataset.cal));
   if (demoMode) showDemoBar();
 
-  const fail = msg => { $("#nolink").hidden = false; if (msg) $("#nolinkMsg").textContent = msg; };
+  const fail = (msg, retry) => {
+    $("#loading").hidden = true;
+    $("#nolink").hidden = false;
+    if (msg) $("#nolinkMsg").textContent = msg;
+    if (retry) { $("#retry").hidden = false; $("#retry").onclick = () => location.reload(); }
+  };
   if (!token) return fail(demoMode ? "Preview mode. Pick a sample guest above." : "");
   try {
     const res = await api("GET");
     if (!res.ok) return fail("We couldn't find this invitation. Please check the link we sent you.");
     invite = res.invite; rsvp = res.rsvp; locked = !!res.locked;
-  } catch (e) { return fail("We couldn't load your invitation. Please check your connection and try again."); }
+  } catch (e) { return fail("We couldn't load your invitation. Please check your connection and try again.", true); }
+  $("#loading").hidden = true;
   // only family invites get the switch; some of them start in Chinese
   let saved = null; try { saved = localStorage.getItem("lang:" + token); } catch (e) {}
   LANG = invite.zh ? (saved || (invite.lang === "zh" ? "zh" : "en")) : "en";

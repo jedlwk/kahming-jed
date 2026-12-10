@@ -12,6 +12,8 @@ const DEADLINE = new Date('2027-01-06T23:59:59+08:00');
 // Their addresses are kept in the script's own settings, not in this file, so they never reach the public repo.
 
 const COURSES = ['starter', 'pasta', 'main', 'dessert'];
+// The dishes a guest can pick. Keep this the same as COURSES in site/index.html.
+const MENU = { starter: ['Burrata', 'Foie Gras'], pasta: ['Stracciatella', 'Wagyu Beef Cheek'], main: ['Cod Fish', 'Beef Striploin'], dessert: ['Tiramisu', 'Cheesecake'] };
 const GUESTS = 'Guests';
 const RESPONSES = 'Responses';
 const HISTORY = 'History';
@@ -26,7 +28,7 @@ const GUEST_HEADERS = ['Token', 'Guest 1', 'Gender 1 (F/M)', 'Guest 2', 'Gender 
 // The script fills in the last three. A blank Reply means that invite hasn't replied yet.
 const FILLED = ['Reply', 'Notes sent', 'Photos sent'];
 
-/** Adds a menu to the sheet. */
+/** Adds a menu to the sheet, then brings the Summary up to date, so the day counts are right whenever you open it. */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Invites')
     .addItem('Set up sheets', 'setup')
@@ -34,6 +36,13 @@ function onOpen() {
     .addItem('Refresh summary', 'refreshSummary')
     .addItem('Set who gets emails', 'setRecipients')
     .addToUi();
+  // waits for a guest's save that is refreshing it right now, and skips if that takes too long
+  try {
+    const lock = LockService.getScriptLock();
+    if (lock.tryLock(10000)) {
+      try { refreshSummary(); } finally { lock.releaseLock(); }
+    }
+  } catch (x) { console.error('Summary refresh on open failed: ' + x); }
 }
 
 /** Creates the four tabs with their headers. Safe to run again. */
@@ -70,8 +79,13 @@ function guestCols_(header) {
   };
 }
 const yes_ = v => /^y/i.test(String(v || '').trim());
-// Family can say whose family it is, like "Jed" or "Kah Ming", and Sent? can say DONE. Anything except blank or N counts.
+// Family can say whose family it is, like "Jed" or "Kah Ming". Anything except blank or N counts.
 const marked_ = v => { const t = String(v || '').trim(); return !!t && !/^no?$/i.test(t); };
+// Sent? counts once it says DONE, or anything else except blank, N, No, FALSE, 0, Not yet, TBC or Pending
+const sentMark_ = v => { const t = String(v || '').trim(); return !!t && !/^(no?|false|0|not\b.*|tbc|tbd|pending)$/i.test(t); };
+// Guest text going into the sheet. Text that starts with = + - or @ would be read as a formula,
+// so it gets a ' in front, which the sheet keeps as plain text and doesn't show.
+const cell_ = v => typeof v === 'string' && /^[=+\-@']/.test(v) ? "'" + v : v;
 function guestsIn_(r, c) {
   return c.guests.map(g => ({
     name: String(r[g.name] || '').trim(),
@@ -95,31 +109,36 @@ function makeToken_(guests, used) {
   return t;
 }
 
-/** Gives every guest row without a token a new one, and writes its link. */
+/** Gives every guest row without a token a new one, and writes its link. Warns about a row copied with its token. */
 function makeLinks() {
   const sh = SpreadsheetApp.getActive().getSheetByName(GUESTS);
   const rows = sh.getDataRange().getValues();
   const c = guestCols_(rows[0]);
-  const used = new Set(rows.slice(1).map(r => String(r[c.token])).filter(Boolean));
+  const used = new Set(rows.slice(1).map(r => String(r[c.token]).trim()).filter(Boolean));
+  const seen = new Set(), copies = [];
   for (let i = 1; i < rows.length; i++) {
     const guests = guestsIn_(rows[i], c);
     if (!guests.length) continue;
-    let t = rows[i][c.token];
+    let t = String(rows[i][c.token]).trim();
     if (!t) {
       t = makeToken_(guests, used);
       sh.getRange(i + 1, c.token + 1).setValue(t);
     }
+    if (seen.has(t)) copies.push(i + 1);
+    seen.add(t);
     if (c.link >= 0) sh.getRange(i + 1, c.link + 1).setValue(SITE_URL + '/#' + t);
   }
+  if (copies.length) SpreadsheetApp.getUi().alert('Row ' + copies.join(', ') + ' has the same Token as a row above it, so both open the same invite. Clear the Token on the copy, then run this again.');
 }
 
 function findInvite_(token) {
+  token = String(token || '').trim();
   if (!token) return null;
   const rows = SpreadsheetApp.getActive().getSheetByName(GUESTS).getDataRange().getValues();
   const c = guestCols_(rows[0]);
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
-    if (String(r[c.token]) !== String(token)) continue;
+    if (String(r[c.token]).trim() !== token) continue;
     // only family rows get the Chinese option; some of them open in Chinese
     const zh = c.zh >= 0 && yes_(r[c.zh]);
     return {
@@ -133,19 +152,45 @@ function findInvite_(token) {
   return null;
 }
 
+/**
+ * Finds each guest's Responses row and gives its place in rows, or -1 for a guest with no reply yet.
+ * A guest matches by name first. A guest renamed after replying keeps their reply by place,
+ * but only when the invite has exactly one row per guest, and never a row another guest already has.
+ */
+function matchRows_(rows, token, guests) {
+  token = String(token || '').trim();
+  const mine = [];
+  if (token) rows.forEach((r, k) => { if (String(r[0]).trim() === token) mine.push(k); });
+  const taken = new Set();
+  const at = guests.map(g => {
+    const k = mine.find(k => !taken.has(k) && String(rows[k][1]).trim() === g.name);
+    if (k === undefined) return -1;
+    taken.add(k);
+    return k;
+  });
+  if (mine.length === guests.length) {
+    const spare = mine.filter(k => !taken.has(k));
+    at.forEach((k, i) => { if (k < 0 && spare.length) at[i] = spare.shift(); });
+  }
+  return at;
+}
+
 function readRsvp_(token, invite) {
   const rows = SpreadsheetApp.getActive().getSheetByName(RESPONSES).getDataRange().getValues();
-  const mine = rows.slice(1).filter(r => String(r[0]) === String(token));
-  if (!mine.length) return null;
-  const people = invite.guests.map(g => {
-    const r = mine.find(x => x[1] === g.name);
-    if (!r) return {};
+  const at = matchRows_(rows, token, invite.guests);
+  const found = at.filter(k => k > 0);
+  if (!found.length) return null;
+  const people = at.map(k => {
+    if (k < 1) return {};
+    const r = rows[k];
     const p = { attending: r[2] === 'Yes' ? 'yes' : 'no' };
     COURSES.forEach((c, j) => { if (r[3 + j]) p[c] = r[3 + j]; });
     if (r[12]) p.food = String(r[12]);
     return p;
   });
-  return { people: people, message: mine[0][7] || '', updated: mine[0][9], email: mine[0][11] || '' };
+  // every save writes the same email and message to each guest's row, so the first one has them
+  const first = rows[Math.min.apply(null, found)];
+  return { people: people, message: first[7] || '', updated: first[9], email: first[11] || '' };
 }
 
 /** Everyone who gets reply and note emails: you, plus anyone added with Set who gets emails. */
@@ -210,93 +255,140 @@ function photoFolder_() {
   return folder;
 }
 
-/** Saves a note to the Notes tab and emails it to you. */
+/** Saves a note to the Notes tab, then emails it to you. */
 function saveNote_(body) {
-  const invite = findInvite_(body.t);
+  const token = String(body.t || '').trim();
+  const invite = findInvite_(token);
   if (!invite) return json_({ ok: false, error: 'not_found' });
   const note = String(body.note || '').slice(0, 2000);
-  const photos = Number(body.photos || 0);
+  // how many photos went through, as a whole number from 0 to 30 (the page sends 30 at most)
+  const photos = Math.max(0, Math.min(30, Math.floor(Number(body.photos) || 0)));
   if (!note && !photos) return json_({ ok: false, error: 'invalid' });
   const who = invite.guests.map(g => g.name).join(' & ');
   const ss = SpreadsheetApp.getActive();
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  lock.waitLock(30000);
   try {
     const sh = ss.getSheetByName(NOTES) || ss.insertSheet(NOTES);
     if (sh.getLastRow() === 0) sh.appendRow(['When', 'Token', 'From', 'Note', 'Photos']);
-    sh.appendRow([new Date(), body.t, who, note, photos]);
-    refreshGuests_();
+    sh.appendRow([new Date(), token, cell_(who), cell_(note), photos]);
   } finally {
     lock.releaseLock();
   }
-  const text = (note ? '"' + note + '"\n\n' : '') + (photos ? photos + ' photo(s) added to ' + photoFolder_().getUrl() + '\n\n' : '') + 'Sheet: ' + ss.getUrl();
-  MailApp.sendEmail(notifyTo_(), 'A note from ' + who, text);
+  // the note is saved now, so the email and the refresh can't make it look failed
+  notify_(token, who, 'A note from ' + who, () => (note ? '"' + note + '"\n\n' : '') + (photos ? photos + ' photo(s) added to ' + photoFolder_().getUrl() + '\n\n' : '') + 'Sheet: ' + ss.getUrl());
+  afterSave_();
   return json_({ ok: true });
 }
 
-/** RSVP submit: saves the reply, logs what changed and sends an email. */
+/** RSVP submit: saves the reply and logs what changed, then emails you and refreshes the Summary. */
 function saveRsvp_(e) {
+  const body = JSON.parse(e.postData.contents);
+  const token = String(body.t || '').trim();
+  const invite = findInvite_(token);
+  if (!invite) return json_({ ok: false, error: 'not_found' });
+  if (new Date() > DEADLINE) return json_({ ok: false, error: 'closed' });
+
+  const people = (body.people || []).slice(0, invite.guests.length);
+  const message = String(body.message || '').slice(0, 600);
+  const email = String(body.email || '').trim().slice(0, 200);
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json_({ ok: false, error: 'invalid' });
+  const valid = people.length === invite.guests.length && people.every(p => p && (p.attending === 'yes' || p.attending === 'no'));
+  if (!valid) return json_({ ok: false, error: 'invalid' });
+  // anyone coming can tick Other Dietary Preferences and leave a food note
+  people.forEach(p => { p.food = p.attending === 'yes' ? String(p.food || '').trim().slice(0, 300) : ''; });
+
+  const who = invite.guests.map(g => g.name).join(' & ');
+  const ss = SpreadsheetApp.getActive();
+  const changes = [];
+  let before = null;
+  // the lock covers only the reading and writing, so replies that come in together don't wait long
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  lock.waitLock(30000);
   try {
-    const body = JSON.parse(e.postData.contents);
-    const token = body.t;
-    const invite = findInvite_(token);
-    if (!invite) return json_({ ok: false, error: 'not_found' });
-    if (new Date() > DEADLINE) return json_({ ok: false, error: 'closed' });
+    before = readRsvp_(token, invite);
+    // a dish must be on the menu, or be the one already saved for that guest
+    const offMenu = people.some((p, i) => p.attending === 'yes' && COURSES.some(c => {
+      const d = String(p[c] || ''), had = before && before.people[i] ? String(before.people[i][c] || '') : '';
+      return d && MENU[c].indexOf(d) < 0 && d !== had;
+    }));
+    if (offMenu) {
+      // shows in History, so a menu that no longer matches the page gets noticed
+      const hs = ss.getSheetByName(HISTORY);
+      if (hs) hs.appendRow([new Date(), token, cell_(who), 'Reply refused: a dish not on MENU in Code.gs. Check it matches COURSES in the page.']);
+      return json_({ ok: false, error: 'invalid' });
+    }
 
-    const people = (body.people || []).slice(0, invite.guests.length);
-    const message = String(body.message || '').slice(0, 600);
-    const email = String(body.email || '').trim().slice(0, 200);
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json_({ ok: false, error: 'invalid' });
-    const valid = people.length === invite.guests.length && people.every(p => p.attending === 'yes' || p.attending === 'no');
-    if (!valid) return json_({ ok: false, error: 'invalid' });
-    // anyone coming can tick Other Dietary Preferences and leave a food note
-    people.forEach(p => { p.food = p.attending === 'yes' ? String(p.food || '').trim().slice(0, 300) : ''; });
-
-    const before = readRsvp_(token, invite);
-    const sh = SpreadsheetApp.getActive().getSheetByName(RESPONSES);
+    const sh = ss.getSheetByName(RESPONSES);
     const rows = sh.getDataRange().getValues();
     const now = new Date();
-    const changes = [];
     // an older Responses tab gets the Food note header
     if (!String(rows[0][12] || '').trim()) sh.getRange(1, 13).setValue('Food note').setFontWeight('bold');
+    const at = matchRows_(rows, token, invite.guests);
 
     invite.guests.forEach((g, i) => {
       const p = people[i];
       const yes = p.attending === 'yes';
       const dishes = COURSES.map(c => (yes ? String(p[c] || '') : ''));
-      const row = [token, g.name, yes ? 'Yes' : 'No'].concat(dishes, [message]);
-      const at = rows.findIndex((r, k) => k > 0 && String(r[0]) === String(token) && r[1] === g.name);
-      if (at < 0) {
-        sh.appendRow(row.concat([now, now, 0, email, p.food]));
+      const row = [token, g.name, yes ? 'Yes' : 'No'].concat(dishes, [message]).map(cell_);
+      const k = at[i];
+      if (k < 1) {
+        sh.appendRow(row.concat([now, now, 0, cell_(email), cell_(p.food)]));
         changes.push(g.name + ': ' + describe_(p));
       } else {
         const old = before && before.people[i];
         const changed = describe_(old || {}) !== describe_(p);
-        sh.getRange(at + 1, 1, 1, 8).setValues([row]);
-        sh.getRange(at + 1, 10).setValue(now);
-        sh.getRange(at + 1, 12, 1, 2).setValues([[email, p.food]]);
+        sh.getRange(k + 1, 1, 1, 8).setValues([row]);
+        sh.getRange(k + 1, 10).setValue(now);
+        sh.getRange(k + 1, 12, 1, 2).setValues([[cell_(email), cell_(p.food)]]);
         if (changed) {
-          sh.getRange(at + 1, 11).setValue(Number(rows[at][10] || 0) + 1);
+          sh.getRange(k + 1, 11).setValue(Number(rows[k][10] || 0) + 1);
           changes.push(g.name + ': ' + describe_(old || {}) + '  >  ' + describe_(p));
         }
       }
     });
     if (before && before.message !== message) changes.push('Message: "' + message + '"');
     if (before && (before.email || '') !== email) changes.push('Email: ' + (email || 'none'));
-
-    if (changes.length) {
-      const who = invite.guests.map(g => g.name).join(' & ');
-      SpreadsheetApp.getActive().getSheetByName(HISTORY).appendRow([now, token, who, changes.join('\n')]);
-      const subject = (before ? 'RSVP changed: ' : 'New RSVP: ') + who;
-      const text = changes.join('\n') + (email && !before ? '\nEmail: ' + email : '') + (message && !before ? '\n\nMessage: "' + message + '"' : '') + '\n\nSheet: ' + SpreadsheetApp.getActive().getUrl();
-      MailApp.sendEmail(notifyTo_(), subject, text);
-    }
-    refreshSummary();
-    return json_({ ok: true, rsvp: readRsvp_(token, invite), locked: false });
+    const hs = ss.getSheetByName(HISTORY);
+    if (changes.length && hs) hs.appendRow([now, token, cell_(who), cell_(changes.join('\n'))]);
   } finally {
     lock.releaseLock();
+  }
+
+  // the reply is saved now, so the email and the refresh can't make it look failed
+  if (changes.length) {
+    const subject = (before ? 'RSVP changed: ' : 'New RSVP: ') + who;
+    notify_(token, who, subject, () => changes.join('\n') + (email && !before ? '\nEmail: ' + email : '') + (message && !before ? '\n\nMessage: "' + message + '"' : '') + '\n\nSheet: ' + ss.getUrl());
+  }
+  afterSave_();
+  return json_({ ok: true, rsvp: readRsvp_(token, invite), locked: false });
+}
+
+/** Emails you about a save. If it can't go, for example once the day's email limit is used up, History says so. */
+function notify_(token, who, subject, text) {
+  try {
+    MailApp.sendEmail(notifyTo_(), subject, text());
+  } catch (x) {
+    console.error('Email failed: ' + x);
+    try {
+      const hs = SpreadsheetApp.getActive().getSheetByName(HISTORY);
+      if (hs) hs.appendRow([new Date(), token, cell_(who), cell_("The email to you didn't send: " + String((x && x.message) || x))]);
+    } catch (y) {}
+  }
+}
+
+/** Refreshes the Summary and the Guests columns after a save. A problem here never fails the guest's save. */
+function afterSave_() {
+  const lock = LockService.getScriptLock();
+  let got = false;
+  try {
+    lock.waitLock(30000);
+    got = true;
+    refreshSummary();
+  } catch (x) {
+    console.error('Refresh after a save failed: ' + x);
+  } finally {
+    if (got) lock.releaseLock();
   }
 }
 
@@ -314,26 +406,35 @@ function refreshSummary() {
   const resp = ss.getSheetByName(RESPONSES).getDataRange().getValues().slice(1);
   const nsh = ss.getSheetByName(NOTES);
   const notes = nsh ? nsh.getDataRange().getValues().slice(1) : [];
-  const wrote = new Set(notes.filter(x => String(x[3] || '').trim()).map(x => String(x[1])));
-  const shared = new Set(notes.filter(x => Number(x[4]) > 0).map(x => String(x[1])));
+  const wrote = new Set(notes.filter(x => String(x[3] || '').trim()).map(x => String(x[1]).trim()));
+  const shared = new Set(notes.filter(x => photos_(x) > 0).map(x => String(x[1]).trim()));
   // one entry per guest on the Guests tab, with their Responses row once they reply.
   // An invite counts as sent once Sent? is marked, or once they reply or send a note.
-  const invites = [], people = [];
+  // A row copied with its token opens the invite above it, so it gets no replies of its own.
+  const invites = [], people = [], seen = new Set();
+  let copies = 0;
   grows.slice(1).forEach(r => {
     const guests = guestsIn_(r, gc);
     if (!guests.length) return;
     const token = String(r[gc.token] || '').trim();
+    const copy = !!token && seen.has(token);
+    if (copy) copies++;
+    seen.add(token);
     const solem = gc.solem >= 0 && yes_(r[gc.solem]);
-    const replies = repliesFor_(resp, token, guests);
+    const replies = copy ? guests.map(() => null) : repliesFor_(resp, token, guests);
     const replied = replies.some(Boolean);
-    const sent = gc.sent < 0 || marked_(r[gc.sent]) || replied || wrote.has(token) || shared.has(token);
-    invites.push({ token: token, sent: sent, replied: replied });
+    const told = gc.sent >= 0 ? sentMark_(r[gc.sent]) : !!token;
+    const sent = told || replied || (!copy && (wrote.has(token) || shared.has(token)));
+    invites.push({ token: copy ? '' : token, sent: sent, replied: replied });
     replies.forEach(x => people.push({ solem: solem, sent: sent, r: x }));
   });
   const invited = people.filter(p => p.sent), replied = people.filter(p => p.r), coming = replied.filter(p => p.r[2] === 'Yes');
   const solem = people.filter(p => p.solem), solemInvited = solem.filter(p => p.sent);
   const solemReplied = solem.filter(p => p.r), solemComing = solemReplied.filter(p => p.r[2] === 'Yes');
   const sentInvites = invites.filter(v => v.sent);
+  // notes from links no longer on the Guests tab, like old tests, are left out
+  const onList = new Set(invites.map(v => v.token).filter(Boolean));
+  const listNotes = notes.filter(x => onList.has(String(x[1]).trim()));
   const now = new Date(), day = 864e5;
 
   const out = [], heads = [];
@@ -349,7 +450,9 @@ function refreshSummary() {
   add("Can't make it", replied.length - coming.length, replied.length, 'replied');
   add('Changed their reply', replied.filter(p => Number(p.r[10]) > 0).length, replied.length, 'replied');
   add('Replied in the last 7 days', replied.filter(p => p.r[8] instanceof Date && now - p.r[8] < 7 * day).length);
-  add('Days left to reply (by ' + Utilities.formatDate(DEADLINE, 'Asia/Singapore', 'dd MMM yyyy') + ')', Math.max(0, Math.ceil((DEADLINE - now) / day)));
+  // a formula, so the count goes down each day even when nothing else changes
+  add('Days left to reply (by ' + Utilities.formatDate(DEADLINE, 'Asia/Singapore', 'dd MMM yyyy') + ')',
+    '=MAX(0,DATE(' + Utilities.formatDate(DEADLINE, 'Asia/Singapore', 'yyyy,M,d') + ')-TODAY()+1)');
 
   head('Invites');
   add('Invites on the list', invites.length);
@@ -357,6 +460,8 @@ function refreshSummary() {
   add('Not sent yet', invites.length - sentInvites.length, invites.length, 'on the list');
   add('Replied', sentInvites.filter(v => v.replied).length, sentInvites.length, 'sent');
   add('Waiting on', sentInvites.filter(v => !v.replied).length, sentInvites.length, 'sent');
+  if (gc.sent < 0) add('No Sent? column on Guests, so every invite with a link counts as sent', '');
+  if (copies) add('Rows with the same Token as a row above (clear it on the copy, then Make links)', copies);
 
   head('Solemnisation');
   add('Guests on the list', solem.length);
@@ -367,10 +472,9 @@ function refreshSummary() {
 
   head('Lunch');
   add('Guests coming', coming.length);
-  const menu = { starter: ['Burrata', 'Foie Gras'], pasta: ['Stracciatella', 'Wagyu Beef Cheek'], main: ['Cod Fish', 'Beef Striploin'], dessert: ['Tiramisu', 'Cheesecake'] };
   COURSES.forEach((c, j) => {
     const course = c[0].toUpperCase() + c.slice(1);
-    menu[c].forEach(dish => add(course + ': ' + dish, coming.filter(p => p.r[3 + j] === dish).length, coming.length, 'coming'));
+    MENU[c].forEach(dish => add(course + ': ' + dish, coming.filter(p => p.r[3 + j] === dish).length, coming.length, 'coming'));
     add(course + ': none picked', coming.filter(p => !p.r[3 + j]).length, coming.length, 'coming');
   });
   add('Food notes', coming.filter(p => String(p.r[12] || '').trim()).length, coming.length, 'coming');
@@ -379,13 +483,14 @@ function refreshSummary() {
   head('Notes and photos');
   const answered = invites.filter(v => v.replied);
   add('Invites that sent a note', answered.filter(v => wrote.has(v.token)).length, answered.length, 'invites replied');
-  add('Notes sent', notes.filter(x => String(x[3] || '').trim()).length);
+  add('Notes sent', listNotes.filter(x => String(x[3] || '').trim()).length);
   add('Invites that sent photos', answered.filter(v => shared.has(v.token)).length, answered.length, 'invites replied');
-  add('Photos sent', notes.reduce((n, x) => n + Number(x[4] || 0), 0));
-  add("Sent a note or photos but haven't replied", invites.filter(v => !v.replied && (wrote.has(v.token) || shared.has(v.token))).length);
+  add('Photos sent', listNotes.reduce((n, x) => n + photos_(x), 0));
+  add("Sent a note or photos but haven't replied", invites.filter(v => v.token && !v.replied && (wrote.has(v.token) || shared.has(v.token))).length);
 
+  // only columns A to D are the script's, so anything you add from column E on stays
   const sh = ss.getSheetByName(SUMMARY);
-  sh.getRange(1, 1, Math.max(sh.getLastRow(), out.length + 1), Math.max(sh.getLastColumn(), 4)).clear();
+  sh.getRange(1, 1, Math.max(sh.getLastRow(), out.length + 1), 4).clear();
   sh.getRange(1, 1, 1, 4).setValues([['Item', 'Count', '%', 'Out of']]).setFontWeight('bold');
   sh.getRange(2, 1, out.length, 4).setValues(out);
   heads.forEach(i => sh.getRange(i + 2, 1).setFontWeight('bold'));
@@ -393,10 +498,12 @@ function refreshSummary() {
   refreshGuests_();
 }
 
-/** The Responses rows for one invite, in guest order. A guest renamed after replying still matches by position. */
+// the photo count on a Notes row, read as a whole number from 0 up
+const photos_ = x => Math.max(0, Math.floor(Number(x[4]) || 0));
+
+/** The Responses rows for one invite, in guest order, with null for a guest who hasn't replied. */
 function repliesFor_(resp, token, guests) {
-  const mine = token ? resp.filter(x => String(x[0]) === token) : [];
-  return guests.map((g, i) => mine.find(x => x[1] === g.name) || (mine.length === guests.length ? mine[i] : null));
+  return matchRows_(resp, token, guests).map(k => (k < 0 ? null : resp[k]));
 }
 
 /** Shows on each Guests row whether they replied, and how many notes and photos they sent. */
@@ -416,15 +523,21 @@ function refreshGuests_() {
   const resp = ss.getSheetByName(RESPONSES).getDataRange().getValues().slice(1);
   const nsh = ss.getSheetByName(NOTES);
   const notes = nsh ? nsh.getDataRange().getValues().slice(1) : [];
-  const out = rows.slice(1).map(r => {
+  const first = {};
+  const out = rows.slice(1).map((r, n) => {
     const token = String(r[c.token] || '').trim();
     const guests = guestsIn_(r, c);
     if (!token || !guests.length) return ['', '', ''];
+    if (first[token]) return ['Same Token as row ' + first[token], '', ''];
+    first[token] = n + 2;
     const replies = repliesFor_(resp, token, guests).filter(Boolean);
     const coming = replies.filter(x => x[2] === 'Yes').length;
-    const reply = !replies.length ? '' : coming === guests.length ? 'Coming' : !coming ? 'Not coming' : coming + ' of ' + guests.length + ' coming';
-    const sent = notes.filter(x => String(x[1]) === token);
-    return [reply, sent.filter(x => String(x[3]).trim()).length, sent.reduce((n, x) => n + Number(x[4] || 0), 0)];
+    const waiting = guests.length - replies.length;
+    // a guest added to the invite after it replied shows as no reply yet
+    const reply = !replies.length ? '' : !waiting ? (coming === guests.length ? 'Coming' : !coming ? 'Not coming' : coming + ' of ' + guests.length + ' coming')
+      : [coming ? coming + ' coming' : '', replies.length - coming ? replies.length - coming + ' not coming' : '', waiting + ' no reply yet'].filter(Boolean).join(', ');
+    const sent = notes.filter(x => String(x[1]).trim() === token);
+    return [reply, sent.filter(x => String(x[3]).trim()).length, sent.reduce((m, x) => m + photos_(x), 0)];
   });
   at.forEach((col, j) => sh.getRange(2, col + 1, out.length, 1).setValues(out.map(o => [o[j]])));
 }
