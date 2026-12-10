@@ -20,7 +20,10 @@ const NOTES = 'Notes';
 // Guests columns. The code finds each one by its header, so the order can change.
 // A name can hold English and Chinese, like "Mum / 老妈". The invite shows the Chinese part in Chinese.
 const GUEST_HEADERS = ['Token', 'Guest 1', 'Gender 1 (F/M)', 'Guest 2', 'Gender 2 (F/M)', 'Guest 3', 'Gender 3 (F/M)',
-  'Solemnisation (Y/N)', 'Chinese option (Y/N)', 'Start in Chinese (Y/N)', 'Family (Jed / Kah Ming)', 'Link'];
+  'Solemnisation (Y/N)', 'Chinese option (Y/N)', 'Start in Chinese (Y/N)', 'Family (Jed / Kah Ming)', 'Link',
+  'Reply', 'Notes sent', 'Photos sent'];
+// The script fills in the last three. A blank Reply means that invite hasn't replied yet.
+const FILLED = ['Reply', 'Notes sent', 'Photos sent'];
 
 /** Adds a menu to the sheet. */
 function onOpen() {
@@ -215,9 +218,16 @@ function saveNote_(body) {
   if (!note && !photos) return json_({ ok: false, error: 'invalid' });
   const who = invite.guests.map(g => g.name).join(' & ');
   const ss = SpreadsheetApp.getActive();
-  const sh = ss.getSheetByName(NOTES) || ss.insertSheet(NOTES);
-  if (sh.getLastRow() === 0) sh.appendRow(['When', 'Token', 'From', 'Note', 'Photos']);
-  sh.appendRow([new Date(), body.t, who, note, photos]);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = ss.getSheetByName(NOTES) || ss.insertSheet(NOTES);
+    if (sh.getLastRow() === 0) sh.appendRow(['When', 'Token', 'From', 'Note', 'Photos']);
+    sh.appendRow([new Date(), body.t, who, note, photos]);
+    refreshGuests_();
+  } finally {
+    lock.releaseLock();
+  }
   const text = (note ? '"' + note + '"\n\n' : '') + (photos ? photos + ' photo(s) added to ' + photoFolder_().getUrl() + '\n\n' : '') + 'Sheet: ' + ss.getUrl();
   MailApp.sendEmail(notifyTo_(), 'A note from ' + who, text);
   return json_({ ok: true });
@@ -295,7 +305,7 @@ function describe_(p) {
   return 'coming (' + COURSES.map(c => p[c] || 'no ' + c).join(', ') + (p.food ? ', food note: "' + p.food + '"' : '') + ')';
 }
 
-/** Counts replies and dishes for the restaurant. */
+/** Counts replies and dishes for the restaurant, and fills in Reply, Notes sent and Photos sent on Guests. */
 function refreshSummary() {
   const ss = SpreadsheetApp.getActive();
   const grows = ss.getSheetByName(GUESTS).getDataRange().getValues();
@@ -317,4 +327,35 @@ function refreshSummary() {
   const sh = ss.getSheetByName(SUMMARY);
   sh.getRange(2, 1, Math.max(sh.getLastRow(), out.length + 1), 2).clearContent();
   sh.getRange(2, 1, out.length, 2).setValues(out);
+  refreshGuests_();
+}
+
+/** Shows on each Guests row whether they replied, and how many notes and photos they sent. */
+function refreshGuests_() {
+  const ss = SpreadsheetApp.getActive();
+  const sh = ss.getSheetByName(GUESTS);
+  const rows = sh.getDataRange().getValues();
+  if (rows.length < 2) return;
+  const header = rows[0].map(h => String(h).trim().toLowerCase());
+  // an older Guests tab gets the three columns added at the end
+  const at = FILLED.map(h => {
+    let i = header.indexOf(h.toLowerCase());
+    if (i < 0) { header.push(h.toLowerCase()); i = header.length - 1; sh.getRange(1, i + 1).setValue(h).setFontWeight('bold'); }
+    return i;
+  });
+  const c = guestCols_(rows[0]);
+  const resp = ss.getSheetByName(RESPONSES).getDataRange().getValues().slice(1);
+  const nsh = ss.getSheetByName(NOTES);
+  const notes = nsh ? nsh.getDataRange().getValues().slice(1) : [];
+  const out = rows.slice(1).map(r => {
+    const token = String(r[c.token] || '').trim();
+    const guests = guestsIn_(r, c);
+    if (!token || !guests.length) return ['', '', ''];
+    const replies = guests.map(g => resp.find(x => String(x[0]) === token && x[1] === g.name)).filter(Boolean);
+    const coming = replies.filter(x => x[2] === 'Yes').length;
+    const reply = !replies.length ? '' : coming === guests.length ? 'Coming' : !coming ? 'Not coming' : coming + ' of ' + guests.length + ' coming';
+    const sent = notes.filter(x => String(x[1]) === token);
+    return [reply, sent.filter(x => String(x[3]).trim()).length, sent.reduce((n, x) => n + Number(x[4] || 0), 0)];
+  });
+  at.forEach((col, j) => sh.getRange(2, col + 1, out.length, 1).setValues(out.map(o => [o[j]])));
 }
