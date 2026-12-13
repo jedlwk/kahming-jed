@@ -145,6 +145,8 @@ function findInvite_(token) {
       guests: guestsIn_(r, c),
       solem: c.solem >= 0 && yes_(r[c.solem]),
       family: zh || (c.family >= 0 && marked_(r[c.family])),
+      // Jed's family sees the couple's Chinese names, Jed's first
+      side: c.family >= 0 && /^jed\b/i.test(String(r[c.family]).trim()) ? 'jed' : '',
       zh: zh,
       lang: zh && c.zhFirst >= 0 && yes_(r[c.zhFirst]) ? 'zh' : 'en',
     };

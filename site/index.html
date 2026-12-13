@@ -772,6 +772,8 @@ html[lang^=zh] .env-card .n,html[lang^=zh] .env-head div,html[lang^=zh] .confirm
 html[lang^=zh]{--serif:"Noto Serif SC", "Songti SC", "STSong", "SimSun", serif; --t-small:15px; --t-body:17px; --t-lead:20px; --t-title:26px}
 @media (min-width:900px){html[lang^=zh]{--t-small:19px; --t-body:21px; --t-lead:26px; --t-title:33px}}
 html[lang^=zh] :is(.names, .names .n, .sign, .latin, .bigdate .d, .dateline b, .count b, .seal){font-family:"Cormorant Garamond", Georgia, serif}
+html body.zh-couple :is(.names .n, .sign){font-family:"Noto Serif SC", "Songti SC", serif;font-style:normal;font-weight:400;letter-spacing:.06em}
+@media (max-width:899px){html body.zh-couple .sign{font-size:clamp(32px,9.5vw,50px)}}
 /* punctuation: half-width where two marks meet, and tighter in names and headings */
 html[lang^=zh] body{font-feature-settings:"palt"}
 html[lang^=zh] :is(#notes .muted, h2, h3, .menu-head, #envName, .env-card .n, .confirm h3, .yay, .label, .pill, .tag, .env-hint, .env-head small, .where, .down span, .when, .love, .pcap span, .solem-tag, .toplink, .btn, .opts span, .hint){font-feature-settings:"palt"}
@@ -1038,7 +1040,7 @@ const DEMO = {
   "demo-pair":  { guests: [{ name: "Wei Ling", gender: "F" }, { name: "Marcus", gender: "M" }], solem: false },
   "demo-solem": { guests: [{ name: "Auntie May", gender: "F" }, { name: "Uncle Tan", gender: "M" }], solem: true },
   "demo-kfam": { guests: [{ name: "Grandma", gender: "F" }, { name: "Auntie", gender: "F" }, { name: "Uncle", gender: "M" }], solem: true, family: true },
-  "demo-family": { guests: [{ name: "Dad / 爸", gender: "M" }, { name: "Mum / 老妈", gender: "F" }, { name: "Joyce / 文亿", gender: "F" }], solem: true, zh: true, lang: "zh" },
+  "demo-family": { guests: [{ name: "Dad / 爸", gender: "M" }, { name: "Mum / 老妈", gender: "F" }, { name: "Joyce / 文亿", gender: "F" }], solem: true, zh: true, lang: "zh", side: "jed" },
 };
 
 /* ---------- helpers ---------- */
@@ -1090,6 +1092,15 @@ function joinNames(list, word) {
   if (LANG === "zh" && list.some(hasCJK)) return list.length === 2 ? rest[0] + "和" + last : list.join("、");
   if (list.length === 2) return list.join(word ? ` ${word} ` : " & ");
   return rest.join(", ") + (word ? ` ${word} ` : " & ") + last;
+}
+// Jed's family sees the couple's Chinese names, Jed's first
+const couple = () => invite && invite.side === "jed" ? "李文杰 & 郑佳敏" : "kah ming & jed";
+function showChineseNames() {
+  document.body.classList.add("zh-couple");
+  loadZhFont();
+  $(".cover .names").innerHTML = `<span class="n">李文杰</span><span class="amp">&amp;</span><span class="n">郑佳敏</span>`;
+  $(".sign").innerHTML = `李文杰 <span>&amp;</span> 郑佳敏`;
+  document.title = "李文杰 & 郑佳敏";
 }
 const dishName = o => !o ? "" : LANG === "zh" && DISH_ZH[o] ? DISH_ZH[o] : esc(o);
 const dish = o => LANG === "zh" && DISH_ZH[o] ? `${DISH_ZH[o]}<small>${esc(o)}</small>` : esc(o);
@@ -1500,7 +1511,7 @@ function renderNotes(keep) {
   if (!keep) { picked.forEach(p => URL.revokeObjectURL(p.url)); picked = []; }
   $("#noteBody").innerHTML = `<form class="note-form" id="noteForm" novalidate>
     <label class="label" for="note" style="display:block;margin-bottom:8px">${T("Your note", "您的留言")}</label>
-    <textarea id="note" maxlength="2000" placeholder="${T("Dear kah ming & jed…", "亲爱的 kah ming & jed……")}">${esc(typed)}</textarea>
+    <textarea id="note" maxlength="2000" placeholder="${T(`Dear ${couple()}…`, `亲爱的 ${couple()}……`)}">${esc(typed)}</textarea>
     <label class="drop" for="photoIn">
       <input type="file" id="photoIn" accept="image/*" multiple hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
@@ -1821,7 +1832,7 @@ function setupGallery() {
 function calendar(kind) {
   const start = new Date(invite.solem ? CONFIG.START_SOLEM : CONFIG.START_GUEST), end = new Date(CONFIG.END);
   const z = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const title = T("kah ming & jed's wedding lunch", "kah ming & jed 的婚礼");
+  const title = T(`${couple()}'s wedding lunch`, `${couple()} 的婚礼`);
   if (kind === "ics") {
     const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//kj//invite//EN", "BEGIN:VEVENT", "UID:kj-20270306@invite",
       "DTSTAMP:" + z(new Date()), "DTSTART:" + z(start), "DTEND:" + z(end), "SUMMARY:" + title,
@@ -1992,6 +2003,7 @@ function phoneFrame() {
     $("#lang").hidden = false;
     $("#lang").onclick = e => { const b = e.target.closest("button"); if (b && b.dataset.l !== LANG) setLang(b.dataset.l); };
   }
+  if (invite.side === "jed") showChineseNames();
   applyLang();
   render();
   document.fonts.ready.then(fitAll);
