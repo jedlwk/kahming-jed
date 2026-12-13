@@ -1134,8 +1134,8 @@ function setLang(l) {
 function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
 
 /* ---------- wax seal ---------- */
-// Jed's family gets 杰 & 敏 on the seal, with the & in the same script as the English one
-const SEAL_ZH = `<text x="60" y="69" text-anchor="middle" font-family="Noto Serif SC, Songti SC, serif" font-weight="500" font-size="25" fill="rgba(255,255,255,.94)">杰<tspan font-family="Cormorant Garamond, serif" font-style="italic" font-size="24" dx="2">&amp;</tspan><tspan dx="2">敏</tspan></text>`;
+// Jed's family gets 囍, double happiness, on the seal
+const SEAL_ZH = `<text x="60" y="75" text-anchor="middle" font-family="Noto Serif SC, Songti SC, serif" font-weight="500" font-size="42" fill="rgba(255,255,255,.94)">囍</text>`;
 function drawSeal(svg, zh) {
   const R = rng(5), n = 30; let d = "";
   for (let i = 0; i <= n; i++) {
