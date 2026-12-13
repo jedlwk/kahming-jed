@@ -1100,6 +1100,7 @@ function showChineseNames() {
   loadZhFont();
   $(".cover .names").innerHTML = `<span class="n">李文杰</span><span class="amp">&amp;</span><span class="n">郑佳敏</span>`;
   $(".sign").innerHTML = `李文杰 <span>&amp;</span> 郑佳敏`;
+  $$("[data-seal]").forEach(svg => drawSeal(svg, true));
   document.title = "李文杰 & 郑佳敏";
 }
 const dishName = o => !o ? "" : LANG === "zh" && DISH_ZH[o] ? DISH_ZH[o] : esc(o);
@@ -1133,7 +1134,9 @@ function setLang(l) {
 function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
 
 /* ---------- wax seal ---------- */
-function drawSeal(svg) {
+// Jed's family gets 杰 & 敏 on the seal, with the & in the same script as the English one
+const SEAL_ZH = `<text x="60" y="69" text-anchor="middle" font-family="Noto Serif SC, Songti SC, serif" font-weight="500" font-size="25" fill="rgba(255,255,255,.94)">杰<tspan font-family="Cormorant Garamond, serif" font-style="italic" font-size="24" dx="2">&amp;</tspan><tspan dx="2">敏</tspan></text>`;
+function drawSeal(svg, zh) {
   const R = rng(5), n = 30; let d = "";
   for (let i = 0; i <= n; i++) {
     const a = i / n * 6.283, r = 55 + (R() - .5) * 7;
@@ -1143,7 +1146,7 @@ function drawSeal(svg) {
     <path d="${d}Z" fill="var(--seal, var(--accent))"/><path d="${d}Z" fill="url(#sg)"/>
     <circle cx="60" cy="60" r="42" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="3"/>
     <circle cx="60" cy="60" r="41" fill="none" stroke="#e2c98f" stroke-opacity=".85" stroke-width="1.8"/>
-    <text x="60" y="69" text-anchor="middle" font-family="Cormorant Garamond, serif" font-style="italic" font-weight="500" font-size="28" fill="rgba(255,255,255,.94)">k&amp;j</text>`;
+    ${zh ? SEAL_ZH : `<text x="60" y="69" text-anchor="middle" font-family="Cormorant Garamond, serif" font-style="italic" font-weight="500" font-size="28" fill="rgba(255,255,255,.94)">k&amp;j</text>`}`;
 }
 
 /* ---------- content ---------- */
@@ -1979,7 +1982,7 @@ function phoneFrame() {
 
 (async function init() {
   if (!CONFIG.API_URL && self === top && new URLSearchParams(location.search).has("phone")) return phoneFrame();
-  $$("[data-seal]").forEach(drawSeal);
+  $$("[data-seal]").forEach(svg => drawSeal(svg));
   $$("[data-cal]").forEach(b => b.onclick = () => calendar(b.dataset.cal));
   if (demoMode) showDemoBar();
 
