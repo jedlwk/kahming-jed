@@ -641,6 +641,10 @@ body.solem .env-card{padding-top:8%}
 .env-card .sp.l{left:0}
 .env-card .sp.r{right:0}
 @media (max-width:899px){.env-card{padding-top:8%}body.solem .env-card{padding-top:6%}.env-card .sp{height:66%;bottom:26%}.env-card .n{font-size:clamp(32px,9.5vw,40px);margin:4px 0 2px}.env-card .for{font-size:21px}.env-card .d{margin-top:14px;padding-top:10px;font-size:12px}.env-card .bf{display:none}.env-card .solem-tag{margin-bottom:10px}}
+/* On phones the card only rises partway out of the envelope. A solemnisation card has an extra
+   line, so its names stay on one line to keep the date above the envelope's front */
+@media (max-width:899px){body.solem .env-card .n{max-width:84%;white-space:nowrap}}
+@media (max-width:340px){.env-card .n{max-width:84%;white-space:nowrap;font-size:28px;margin:2px 0}body.solem .env-card{padding-top:3%}.env-card .for{font-size:18px}.env-card .d{margin-top:8px;padding-top:6px}}
 .env-pocket{position:absolute;inset:0;z-index:3;pointer-events:none}
 .env-card,.env-liner{visibility:hidden}
 #envelope.open .env-card,#envelope.open .env-liner{visibility:visible}
