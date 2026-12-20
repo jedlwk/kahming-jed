@@ -27,6 +27,15 @@ const GUEST_HEADERS = ['Token', 'Guest 1', 'Gender 1 (F/M)', 'Guest 2', 'Gender 
 // Mark Sent? with DONE once you've sent that invite. The Summary counts a guest as invited from then on.
 // The script fills in the last three. A blank Reply means that invite hasn't replied yet.
 const FILLED = ['Reply', 'Notes sent', 'Photos sent'];
+// Vendors get their own invite page (vendor.html), one row per invite on the Vendors tab.
+// Two people share a row, like "Sam & Alex". Arrive and Until are times like 6.15am.
+// Ask for time names who has the time when it isn't fixed yet. Look picks the design:
+// film, makeup, garden, paint or negative. The script fills in the last five columns.
+const VENDORS = 'Vendors';
+const VENDOR_HEADERS = ['Token', 'Company', 'Names', 'Look', 'Tone', 'Tag', 'Arrive', 'Until', 'Ask for time', 'Place',
+  'Address', 'Map search', 'Plan line', 'Call note', 'Message', 'Goodbye', 'Link',
+  'Lunch 1', 'Food note 1', 'Lunch 2', 'Food note 2', 'Replied'];
+const LOOKS = ['film', 'makeup', 'garden', 'paint', 'negative'];
 
 /** Adds a menu to the sheet, then brings the Summary up to date, so the day counts are right whenever you open it. */
 function onOpen() {
@@ -66,6 +75,7 @@ function setup() {
   make(NOTES, ['When', 'Token', 'From', 'Note', 'Photos']);
   photoFolder_();
   make(SUMMARY, ['Item', 'Count', '%', 'Out of']);
+  make(VENDORS, VENDOR_HEADERS);
 }
 
 /** Finds each Guests column by its header. */
@@ -220,6 +230,7 @@ function json_(obj) {
 
 /** Page load: returns the invite and any saved reply. */
 function doGet(e) {
+  if (e.parameter.kind === 'vendor') return json_(vendorGet_(e.parameter.t));
   const token = e.parameter.t;
   const invite = findInvite_(token);
   if (!invite) return json_({ ok: false, error: 'not_found' });
@@ -229,6 +240,7 @@ function doGet(e) {
 /** All form posts land here. Notes and photos have their own handlers. */
 function doPost(e) {
   const body = JSON.parse(e.postData.contents);
+  if (body.kind === 'vendor') return saveVendorLunch_(body);
   if (body.action === 'photo') return savePhoto_(body);
   if (body.action === 'note') return saveNote_(body);
   return saveRsvp_(e);
@@ -542,4 +554,115 @@ function refreshGuests_() {
     return [reply, sent.filter(x => String(x[3]).trim()).length, sent.reduce((m, x) => m + photos_(x), 0)];
   });
   at.forEach((col, j) => sh.getRange(2, col + 1, out.length, 1).setValues(out.map(o => [o[j]])));
+}
+
+/* ---------- vendors ---------- */
+/** Finds each Vendors column by its header. */
+function vendorCols_(header) {
+  const at = re => header.findIndex(h => re.test(String(h).trim()));
+  return {
+    token: at(/^token/i), company: at(/^company/i), names: at(/^names?$/i), look: at(/^look/i), tone: at(/^tone/i),
+    tag: at(/^tag/i), arrive: at(/^arrive/i), until: at(/^until/i), ask: at(/^ask/i), place: at(/^place/i),
+    address: at(/^address/i), map: at(/^map/i), plan: at(/^plan/i), call: at(/^call/i), message: at(/^message/i),
+    bye: at(/^goodbye/i), link: at(/^link/i), replied: at(/^replied/i),
+    lunch: [1, 2].map(n => ({ lunch: at(new RegExp('^lunch ' + n + '\\b', 'i')), food: at(new RegExp('^food note ' + n + '\\b', 'i')) })),
+  };
+}
+// The sheet can turn a time like 10am into a time value, so times are read as the cell shows them
+// (like 10:00 AM) and go back to the page the way people write them (10am).
+function timeText_(shown) {
+  const s = String(shown == null ? '' : shown).trim();
+  const m = /^(\d{1,2})[:.](\d{2})(?::\d{2})?\s*([ap])\.?m\.?$/i.exec(s) || /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
+  if (!m) return s;
+  let h = +m[1];
+  const ap = m[3] ? m[3].toLowerCase() + 'm' : h >= 12 ? 'pm' : 'am';
+  if (!m[3]) h = h % 12 || 12;
+  return h + (m[2] === '00' ? '' : '.' + m[2]) + ap;
+}
+const vendorNames_ = s => String(s || '').split(/\s*&\s*|\s*,\s*|\s+and\s+/i).map(n => n.trim()).filter(Boolean).slice(0, 2);
+
+/** The vendor invite for a link code, with its row, or null. */
+function findVendor_(token) {
+  token = String(token || '').trim();
+  if (!token) return null;
+  const ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(VENDORS);
+  if (!sh) return null;
+  const range = sh.getDataRange(), rows = range.getValues(), shown = range.getDisplayValues(), c = vendorCols_(rows[0]);
+  if (c.token < 0) return null;
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (String(r[c.token]).trim() !== token) continue;
+    const get = k => c[k] >= 0 ? String(r[c[k]] == null ? '' : r[c[k]]).trim() : '';
+    const time = k => c[k] >= 0 ? timeText_(shown[i][c[k]]) : '';
+    const people = vendorNames_(get('names'));
+    if (!people.length) return null;
+    const look = get('look').toLowerCase();
+    return {
+      row: i + 1, cols: c,
+      vendor: {
+        company: get('company'), people: people, look: LOOKS.indexOf(look) >= 0 ? look : 'garden', tone: get('tone').toLowerCase(),
+        tag: get('tag'), arrive: time('arrive'), until: time('until'), ask: get('ask'), place: get('place'),
+        address: get('address'), map: get('map'), plan: get('plan'), callNote: get('call'), message: get('message'), bye: get('bye'),
+      },
+      lunch: vendorLunch_(r, c, people),
+    };
+  }
+  return null;
+}
+
+/** Their lunch answers so far, or null before they've answered. */
+function vendorLunch_(r, c, people) {
+  const list = people.map((name, k) => {
+    const col = c.lunch[k] || { lunch: -1, food: -1 };
+    const said = col.lunch >= 0 ? String(r[col.lunch]).trim().toLowerCase() : '';
+    return { name: name, lunch: /^y/.test(said) ? 'yes' : /^n/.test(said) ? 'no' : '', diet: col.food >= 0 ? String(r[col.food] == null ? '' : r[col.food]).trim() : '' };
+  });
+  if (list.every(p => !p.lunch)) return null;
+  return { people: list, updated: c.replied >= 0 && r[c.replied] instanceof Date ? r[c.replied].toISOString() : '' };
+}
+
+/** Vendor page load: the invite and any lunch answer. */
+function vendorGet_(token) {
+  const f = findVendor_(token);
+  return f ? { ok: true, vendor: f.vendor, lunch: f.lunch } : { ok: false, error: 'not_found' };
+}
+
+/** Saves a vendor's lunch answer on their Vendors row, then emails you if it changed. */
+function saveVendorLunch_(body) {
+  const token = String(body.t || '').trim();
+  const sent = Array.isArray(body.people) ? body.people : [];
+  const ss = SpreadsheetApp.getActive();
+  let who = '', changes = [];
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const f = findVendor_(token);
+    if (!f) return json_({ ok: false, error: 'not_found' });
+    const c = f.cols, names = f.vendor.people;
+    if (sent.length !== names.length || names.some((n, k) => !c.lunch[k] || c.lunch[k].lunch < 0)) return json_({ ok: false, error: 'invalid' });
+    const now = names.map((name, k) => {
+      const p = sent[k] || {};
+      const lunch = p.lunch === 'yes' || p.lunch === 'no' ? p.lunch : '';
+      return { name: name, lunch: lunch, diet: lunch === 'yes' ? String(p.diet || '').trim().slice(0, 300) : '' };
+    });
+    if (now.some(p => !p.lunch)) return json_({ ok: false, error: 'invalid' });
+    const sh = ss.getSheetByName(VENDORS);
+    who = names.join(' & ') + (f.vendor.company ? ' (' + f.vendor.company + ')' : '');
+    now.forEach((p, k) => {
+      const was = (f.lunch && f.lunch.people[k]) || { lunch: '', diet: '' };
+      if (was.lunch === p.lunch && was.diet === p.diet) return;
+      changes.push(p.name + ': ' + (p.lunch === 'yes' ? 'lunch, please' + (p.diet ? ' (' + p.diet + ')' : '') : 'no lunch'));
+      sh.getRange(f.row, c.lunch[k].lunch + 1).setValue(p.lunch === 'yes' ? 'Yes' : 'No');
+      if (c.lunch[k].food >= 0) sh.getRange(f.row, c.lunch[k].food + 1).setValue(cell_(p.diet));
+    });
+    if (changes.length && c.replied >= 0) sh.getRange(f.row, c.replied + 1).setValue(new Date());
+    const hs = ss.getSheetByName(HISTORY);
+    if (changes.length && hs) hs.appendRow([new Date(), token, cell_(who), cell_('Vendor lunch: ' + changes.join('; '))]);
+  } finally {
+    lock.releaseLock();
+  }
+  // the answer is saved now, so the email can't make it look failed
+  if (changes.length) notify_(token, who, 'Vendor lunch: ' + who, () => changes.join('\n') + '\n\nSheet: ' + ss.getUrl());
+  const after = findVendor_(token);
+  return json_({ ok: true, lunch: after ? after.lunch : null });
 }
