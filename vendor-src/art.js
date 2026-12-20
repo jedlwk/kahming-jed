@@ -15,7 +15,8 @@ const posy = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">$
 
 /* the call-time card gets each craft's own frame */
 function callCard(v, time, place) {
-  const setup = /setup/i.test(v.call.what);
+  // "Setup" only when their own part of the plan is a setup, not someone else's line in a shared plan
+  const own = planRows(v.plan), setup = /setup/i.test(own ? own.filter(r => r.you).map(r => r.w).join(" ") : v.call.what);
   const inner = `<span class="k">${setup ? "Setup" : v.call.at && !v.call.until ? "Please arrive by" : "Please arrive"}</span><div class="t">${time}</div>${place.addr || place.map ? `<div class="a">${esc(place.addr)}<a class="maplink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(place.map || place.addr)}">Open in Google Maps</a></div>` : ""}`;
   if (v.craft === "film") return `<div class="slate" aria-hidden="true"></div>${inner}`;
   if (v.craft === "makeup") {
@@ -27,7 +28,7 @@ function callCard(v, time, place) {
   }
   if (v.craft === "garden") return `<svg class="twine" viewBox="0 0 60 70" aria-hidden="true"><path d="M30 64 C10 40 48 24 22 2 M30 64 C46 44 20 28 44 4" fill="none" stroke="#b08d5f" stroke-width="1.6"/></svg><i class="hole" aria-hidden="true"></i>${inner}<svg class="tagflowers" viewBox="-40 -30 80 60" aria-hidden="true">${posy(0, 0, 1)}</svg>`;
   if (v.craft === "paint") return `<div class="rings" aria-hidden="true"></div>${inner}<span class="scribble" aria-hidden="true">see you there!</span>`;
-  if (v.craft === "negative") return `<div class="sprockets top" aria-hidden="true"></div><span class="edge-no" aria-hidden="true">▸ 24A</span>${inner.replace('<div class="t">', '<div class="t"><svg class="grease" viewBox="0 0 200 90" preserveAspectRatio="none" aria-hidden="true"><path d="M30 50 C24 18 92 6 150 14 C196 22 196 66 150 78 C100 90 30 84 22 56 C18 40 40 26 60 22" fill="none" stroke="#a52d43" stroke-width="3.4" stroke-linecap="round"/></svg>')}<div class="sprockets bottom" aria-hidden="true"></div>`;
+  if (v.craft === "negative") return `<div class="sprockets top" aria-hidden="true"></div><span class="edge-no" aria-hidden="true">▸ 24A</span>${inner.replace('<span class="tm">', '<span class="tm"><svg class="grease" viewBox="0 0 200 90" preserveAspectRatio="none" aria-hidden="true"><path d="M58 9 C118 -1 178 8 191 33 C203 57 170 83 106 86 C47 89 6 72 8 46 C10 22 46 7 92 5" fill="none" stroke="#a52d43" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>')}<div class="sprockets bottom" aria-hidden="true"></div>`;
   return inner;
 }
 

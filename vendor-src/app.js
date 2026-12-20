@@ -87,8 +87,9 @@ function render(v) {
   $("#dear").textContent = "";
   $("#letter").innerHTML = `<span class="hi">Hi ${esc(v.people.join(" and "))}!</span>${esc(v.dear)}`;
   // call time
-  const time = v.call.at ? esc(v.call.at) + (v.call.until ? `<small>to ${esc(v.call.until)}</small>` : "")
-    : v.call.ask ? `<span class="ask">Ask ${esc(v.call.ask)}</span><small>for the time</small>` : `<span class="ask">To be confirmed</span>`;
+  // the time itself sits in .tm, so a drawing can sit snugly around it
+  const time = v.call.at ? `<span class="tm">${esc(v.call.at)}</span>` + (v.call.until ? `<small>to ${esc(v.call.until)}</small>` : "")
+    : v.call.ask ? `<span class="tm"><span class="ask">Ask ${esc(v.call.ask)}</span></span><small>for the time</small>` : `<span class="tm"><span class="ask">To be confirmed</span></span>`;
   $("#callHead").textContent = place.name;
   $("#callText").innerHTML = esc(v.callText);
   $("#callCard").innerHTML = callCard(v, time, place);
