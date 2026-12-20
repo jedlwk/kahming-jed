@@ -931,6 +931,17 @@ html[lang^=zh] .env-card .n{font-size:clamp(24px,7vw,40px)}
     </div>
   </section>
 
+  <section class="page" data-name="The day">
+    <img class="spray r" src="assets/side-right.webp" alt="">
+    <div class="in two">
+      <div class="side reveal">
+        <div data-zh="当天流程" class="label">The day</div>
+        <h2 data-zh="当天安排">Plan for the day</h2>
+      </div>
+      <div class="reveal"><ul class="timeline" id="dayPlan"></ul></div>
+    </div>
+  </section>
+
   <section class="page" data-name="Venue and parking">
     <img class="spray l" src="assets/side-left.webp" alt="">
     <div class="in two">
@@ -1109,12 +1120,13 @@ const DISH_ART = {
 };
 const dishArt = o => DISH_ART[o] ? `<svg class="dish-art" viewBox="4 10 56 32" aria-hidden="true">${DISH_ART[o]}</svg>` : "";
 
-// Add times here when the programme is ready. solem: true shows the line only to solemnisation guests.
+// The plan for the day on The day page. solem: true shows the line only to solemnisation guests.
 const ITINERARY = [
-  { time: "10.30am", what: "Solemnisation", note: "Please arrive by 10.30am", solem: true },
-  { time: "11.30am", what: "Guests arrive", note: "Come any time until 12.30pm" },
-  { time: "Then", what: "Lunch" },
-  { time: "3pm", what: "End" },
+  { time: ["10.30am", "上午10:30"], what: ["Please arrive", "请到场"], solem: true },
+  { time: ["11am", "上午11:00"], what: ["Solemnisation", "证婚仪式"], solem: true },
+  { time: ["11.30am", "上午11:30"], what: ["Guests arrive", "宾客到场"], note: ["Any time until 12.30pm", "中午12:30前到都可以"] },
+  { time: ["Then", "接着"], what: ["Lunch", "午宴"] },
+  { time: ["3pm", "下午3:00"], what: ["End", "结束"] },
 ];
 
 // Sample invites for preview only. Real guests live in the Google Sheet.
@@ -1295,6 +1307,7 @@ function renderText() {
     ? T("Before lunch, we'll make it official. It's a big moment, and we want our family right there with us. It wouldn't be the same without you!", `午饭前，我们会先举行证婚仪式。这么重要的一刻，最想有家人陪在身边。有${you}在，才最圆满！`)
     : T("Before lunch, we'll make it official. It's an intimate ceremony with the people who are very special to us, and we'd love for you to be there!", `午饭前，我们会先举行证婚仪式。这是一个温馨的小仪式，只请我们最亲近的人，很希望${you}能来！`));
   $("#tStart").textContent = solem ? T("10.30am", "上午10:30") : T("11.30am", "上午11:30");
+  $("#dayPlan").innerHTML = ITINERARY.filter(r => !r.solem || solem).map(r => `<li><span class="t">${T(...r.time)}</span><span class="w">${T(...r.what)}${r.note ? `<small>${T(...r.note)}</small>` : ""}</span></li>`).join("");
   $("#startLine").textContent = solem
     ? T("We hope to have you here at 10.30am for our solemnisation. Lunch follows after, with other guests arriving from 11.30am.", `请${you}上午10:30前到。证婚仪式后，大家一起吃午饭。`)
     : T("We hope to have you here at 11.30am.", `期待上午11:30见到${you}！`);

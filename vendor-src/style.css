@@ -190,3 +190,12 @@ body[data-craft=garden] .letter{background:#f6eedf}
 body[data-craft=film] h2:not(.sign){line-height:1.12}
 /* laptops: "with thanks," sits a little above our names */
 @media (min-width:900px){.end .love{margin-bottom:8px}}
+/* a longer plan for the day sits closer together, so it fits on one screen */
+.timeline.long{margin:4px auto}
+.timeline.long li{padding:6px 0;gap:18px}
+.timeline.long li::after{top:13px}
+.timeline.long .t{padding-top:4px;font-size:13px}
+.timeline.long .w{font-size:19px;line-height:1.22}
+.timeline.long .w small{font-size:15px}
+.timeline.long .you-tag{margin-left:6px;vertical-align:2px}
+@media (min-width:900px){.timeline.long li{padding:7px 0}.timeline.long li::after{top:15px}.timeline.long .w{font-size:23px}}

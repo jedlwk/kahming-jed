@@ -97,9 +97,10 @@ function render(v) {
   let rows = planRows(v.plan);
   if (!rows) {
     rows = [
-      { t: "11am", w: "Solemnisation", n: "At Altro Zafferano" },
-      { t: "11.30am", w: "Guests arrive" },
-      { t: "Then", w: "Lunch" },
+      { t: "10.30am", w: "Tea ceremony", n: "At Altro Zafferano" },
+      { t: "11am", w: "Solemnisation" },
+      { t: "11.30am", w: "Guests arrive", n: "Any time until 12.30pm" },
+      { t: "12.30pm", w: "Lunch" },
       { t: "3pm", w: "End" },
     ];
     const you = { t: v.call.at || "TBC", w: v.call.what, n: v.call.ask ? `Ask ${v.call.ask} for the time` : "", you: true };
@@ -111,6 +112,8 @@ function render(v) {
   }
   // a time range like 6.45-7.15am needs a wider time column
   $("#timeline").classList.toggle("wide", rows.some(r => String(r.t).length > 7));
+  // a longer plan sits closer together, so the whole day fits on one screen
+  $("#timeline").classList.toggle("long", rows.length > 6);
   $("#timeline").innerHTML = rows.map(r => `<li class="${r.you ? "you" : ""}"><span class="t">${esc(r.t)}</span><span class="w">${esc(r.w)}${r.you ? `<i class="you-tag">${v.people.length > 1 ? "You two" : "You"}</i>` : ""}${r.n ? `<small>${esc(r.n)}</small>` : ""}</span></li>`).join("");
   // lunch, photos, goodbye
   $("#lunchText").textContent = v.people.length > 1
