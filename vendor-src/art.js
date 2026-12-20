@@ -37,12 +37,12 @@ const MOTIF = {
   makeup: () => [[14, 30], [84, 26], [24, 52], [78, 48], [50, 22], [90, 60], [8, 62]].map(([x, y], i) => `<i class="spark" style="left:${x}%;top:${y}%;--d:${i * .45}s"></i>`).join(""),
   garden: () => `<img class="spray l" src="assets/side-left.webp" alt=""><img class="spray r" src="assets/side-right.webp" alt="">`,
   paint: () => `<i class="wash w1"></i><i class="wash w2"></i><i class="wash w3"></i><i class="wash w4"></i>`,
-  negative: () => `<div class="edge l"><span>KJ 06.03.27 ▸ 1A ▸ 2 ▸ 2A</span></div><div class="edge r"><span>▸ 3 ▸ 3A ▸ 4 ▸ 4A</span></div>`,
+  negative: () => `<div class="edge l"><span>JK 06.03.27 ▸ 1A ▸ 2 ▸ 2A</span></div><div class="edge r"><span>▸ 3 ▸ 3A ▸ 4 ▸ 4A</span></div>`,
 };
 
 /* the picture on the last page, in place of our photo */
 const ART = {
-  film: () => `<svg viewBox="0 0 220 200">
+  film: () => `<svg viewBox="0 0 220 212">
     <defs><pattern id="stp" width="26" height="22" patternUnits="userSpaceOnUse" patternTransform="skewX(-32)"><rect width="13" height="22" fill="#f6f1e8"/><rect x="13" width="13" height="22" fill="#2f3a2d"/></pattern></defs>
     <rect x="22" y="72" width="176" height="104" rx="8" fill="#2f3a2d"/>
     <rect x="22" y="72" width="176" height="18" fill="url(#stp)"/>
@@ -56,7 +56,7 @@ const ART = {
       <text x="96" y="151" font-size="6.5" letter-spacing="2" opacity=".6">TAKE</text><text x="96" y="166" font-size="13">1</text>
       <text x="152" y="151" font-size="6.5" letter-spacing="2" opacity=".6">DATE</text><text x="152" y="166" font-size="11">06.03.27</text>
     </g>
-    ${posy(30, 178, 1.15)}${posy(196, 182, .8)}
+    ${posy(20, 190, 1.05)}${posy(202, 188, .8)}
   </svg>`,
   makeup: v => {
     const blush = v.tone === "peach" ? ["#f6c3ad", "#e08e6d"] : ["#f4bcc4", "#d97d8c"];

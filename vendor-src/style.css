@@ -4,25 +4,25 @@
 .timeline .gap{font-size:10px;padding:3px 6px}
 .lede{font-style:italic;font-size:var(--t-lead);max-width:460px;margin:6px auto 0}
 .motif{position:absolute;inset:0;pointer-events:none;z-index:1}
-.label .fr{font:500 11px "IBM Plex Mono",monospace;letter-spacing:.06em;color:var(--accent);margin-right:12px;padding:2px 6px;border:1px solid currentColor;border-radius:3px;vertical-align:1px}
+.label .fr{font:500 12px "IBM Plex Mono",monospace;letter-spacing:.06em;color:var(--accent);margin-right:12px;padding:2px 6px;border:1px solid currentColor;border-radius:3px;vertical-align:1px}
 
 /* call time */
 .callcard{position:relative;max-width:420px;margin:14px auto;padding:30px 26px 26px;text-align:center;background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:22px}
-.callcard .k{display:block;font:500 12px var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
+.callcard .k{display:block;font:500 13px var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
 .callcard .t{position:relative;font-weight:300;font-size:60px;line-height:1;margin:10px 0 0}
 .callcard .t small{display:block;font:400 14px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--soft);margin-top:10px}
 .callcard .p{font-style:italic;font-size:var(--t-lead);margin-top:18px;padding-top:14px;border-top:1px solid var(--gold-soft)}
 .callcard .a{font:400 15px/1.5 var(--sans);color:var(--soft);margin-top:18px;padding-top:14px;border-top:1px solid var(--gold-soft)}
 #ways:empty{display:none}
 #callHead:empty{display:none}
-.callcard .maplink{display:table;margin:10px auto 0;font:500 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
+.callcard .maplink{display:table;margin:12px auto 0;font:500 13px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
 body[data-craft=film] .callcard .maplink{color:#cbbd96}
 body[data-craft=negative] .callcard .maplink{color:#e2a1ad}
 
 /* the day, with their own line marked */
 .timeline li.you .w{color:var(--accent)}
 .timeline li.you::after{background:var(--accent);box-shadow:0 0 0 4px var(--paper),0 0 0 5px var(--accent)}
-.you-tag{display:inline-block;font:500 10px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;font-style:normal;background:var(--accent);color:#fff;border-radius:999px;padding:5px 9px;margin-left:10px;vertical-align:4px}
+.you-tag{display:inline-block;font:500 12px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;font-style:normal;background:var(--accent);color:#fff;border-radius:999px;padding:5px 9px;margin-left:10px;vertical-align:4px}
 
 /* lunch */
 .lunch-form .person{padding:20px 18px}
@@ -33,7 +33,7 @@ body[data-craft=negative] .callcard .maplink{color:#e2a1ad}
 .lunch-form .opts span{flex:1;min-width:0;font-size:var(--t-small);padding:8px 12px;white-space:normal;text-align:center;line-height:1.2}
 @media (max-width:899px){.lunch-form .person{padding:18px 12px}.lunch-form .opts span{padding:8px 8px;gap:6px}.lunch-form .opts .ic{width:18px;height:18px}}
 .diet{margin-top:14px;text-align:left}
-.diet label{display:block;font:500 12px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:0 0 8px 4px}
+.diet label{display:block;font:500 13px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:0 0 8px 4px}
 .diet textarea{min-height:76px}
 .lunch-done{text-align:center}
 .lunch-done p{font-size:var(--t-lead);margin:6px 0}
@@ -87,7 +87,7 @@ body[data-craft=garden] .callcard .a{border-top-color:rgba(139,107,62,.3)}
 body[data-craft=garden] .callcard .a{color:#7d6a56}
 .callcard .hole{position:absolute;top:24px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--paper);box-shadow:inset 0 1px 2px rgba(0,0,0,.25),0 0 0 3px #dcc59e}
 .callcard .twine{position:absolute;left:50%;top:-49px;width:50px;height:88px;margin-left:-25px;pointer-events:none}
-.callcard .tagflowers{position:absolute;right:-26px;bottom:-26px;width:120px;pointer-events:none}
+.callcard .tagflowers{position:absolute;right:-44px;bottom:-44px;width:104px;pointer-events:none}
 
 /* ---------- paint: a sketchbook and watercolour ---------- */
 body[data-craft=paint]{--accent:#2f5a43;--accent-soft:#e2ece4;--seal:#3e6b52}
@@ -98,7 +98,7 @@ body[data-craft=paint]{--accent:#2f5a43;--accent-soft:#e2ece4;--seal:#3e6b52}
 .wash.w4{width:200px;height:140px;left:calc(50% + 40px);top:18%;background:radial-gradient(closest-side,#bcd3ea,transparent)}
 body[data-craft=paint] .callcard{background:#fffdf8 repeating-linear-gradient(transparent 0 31px,#e3ebef 31px 32px);border:1px solid #e2dccf;border-radius:4px 4px 10px 10px;padding-top:44px;transform:rotate(-1.2deg);box-shadow:0 16px 30px -22px rgba(40,60,45,.5);margin-bottom:38px}
 .callcard .rings{position:absolute;left:16px;right:16px;top:-10px;height:24px;background:radial-gradient(circle at 50% 68%,transparent 0 4px,#8d8f8a 4.5px 6.2px,transparent 6.7px) 0 0/24px 24px;background-repeat:space no-repeat}
-.callcard .scribble{position:absolute;right:10px;bottom:-34px;font:600 24px "Caveat",cursive;color:var(--accent);transform:rotate(-4deg)}
+.callcard .scribble{position:absolute;right:10px;bottom:-36px;font:600 24px "Caveat",cursive;color:var(--accent);transform:rotate(-4deg)}
 
 /* ---------- negative: 35mm film ---------- */
 body[data-craft=negative]{--accent:#7d2a3a;--accent-soft:#f4e3e6;--seal:#6f2233;--gold:#8c7b68;--gold-soft:#d9cfc2}
@@ -130,7 +130,7 @@ body[data-craft=negative] .photos .slide{top:26px;bottom:26px}
 .lunch-done small{display:block;font-style:italic;color:var(--soft);font-size:var(--t-body)}
 #ways .card{margin:8px 0 0}
 body[data-craft=garden] .callcard{margin-top:48px;padding-top:60px}
-body[data-craft=paint] .callcard{margin-bottom:32px}
+body[data-craft=paint] .callcard{margin-bottom:40px}
 /* short phones: the call card and lunch form step down a size */
 @media (max-height:760px) and (max-width:899px){
   .callcard{padding:22px 20px 20px}
@@ -175,3 +175,18 @@ body[data-craft=garden] .letter{background:#f6eedf}
 .timeline.wide li{grid-template-columns:128px 1fr}
 .timeline.wide li::after{left:123px}
 .timeline.wide .t{font-size:13px;letter-spacing:.05em;white-space:nowrap;padding-right:16px}
+/* laptops: a little air between the small label and our names on the cover */
+@media (min-width:900px){.cover .in > .label{margin-bottom:18px}}
+/* phones: the film edges keep their holes, but the frame numbers would crowd the date line */
+@media (max-width:899px){.edge span{display:none}}
+/* laptops: both lunch answers stay on one line */
+@media (min-width:900px){.lunch-form .opts span{font-size:18px;padding:8px 10px;gap:8px}}
+/* a small wax seal pressed onto the corner of the letter, the same as on their envelope */
+.letter .stamp{position:absolute;bottom:-20px;left:-16px;width:58px;height:58px;transform:rotate(-10deg);filter:drop-shadow(0 4px 6px rgba(60,40,30,.25));pointer-events:none}
+@media (min-width:900px){.letter .stamp{width:72px;height:72px;bottom:-26px;left:-24px}}
+/* phones: a few pixels between the small label and the first name on the cover */
+@media (max-width:899px){.cover .in > .label{padding-bottom:4px}}
+/* the film look's headings have tall letters, so they get a little more line height */
+body[data-craft=film] h2:not(.sign){line-height:1.12}
+/* laptops: "with thanks," sits a little above our names */
+@media (min-width:900px){.end .love{margin-bottom:8px}}

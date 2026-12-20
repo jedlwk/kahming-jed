@@ -503,6 +503,11 @@ p,h2,h3,.pcap{text-wrap:pretty}
   .dress{gap:8px}
   .dress .card{padding:11px 14px}
   .swatches{margin:0 0 6px}
+  /* short phones: the outfit notes get a little more room beside smaller drawings */
+  .dress .card{gap:12px}
+  .dress .card p{font-size:16px;line-height:1.38}
+  .dress .ico{width:46px;height:54px}
+  .dress .ico.tall{width:42px;height:66px;margin:0 2px}
   .sw i{width:34px;height:34px}
   .reply.trio .guest{padding:10px 0}
   .reply.trio .guest h3{margin-bottom:6px}
@@ -782,6 +787,9 @@ html[lang^=zh]{--serif:"Noto Serif SC", "Songti SC", "STSong", "SimSun", serif; 
 html[lang^=zh] :is(.names, .names .n, .sign, .latin, .bigdate .d, .dateline b, .count b, .seal){font-family:"Cormorant Garamond", Georgia, serif}
 html body.zh-couple :is(.names .n, .sign){font-family:"Noto Serif SC", "Songti SC", serif;font-style:normal;font-weight:400;letter-spacing:.06em}
 @media (max-width:899px){html body.zh-couple .sign{font-size:clamp(32px,9.5vw,50px)}}
+/* the Chinese names never wrap; on laptops the lines beside the & are shorter so both names fit */
+html body.zh-couple .cover .names .n{white-space:nowrap}
+@media (min-width:900px){html body.zh-couple .cover .names{gap:18px}html body.zh-couple .cover .names .amp::before,html body.zh-couple .cover .names .amp::after{width:28px}}
 /* punctuation: half-width where two marks meet, and tighter in names and headings */
 html[lang^=zh] body{font-feature-settings:"palt"}
 html[lang^=zh] :is(#notes .muted, h2, h3, .menu-head, #envName, .env-card .n, .confirm h3, .yay, .label, .pill, .tag, .env-hint, .env-head small, .where, .down span, .when, .love, .pcap span, .solem-tag, .toplink, .btn, .opts span, .hint){font-feature-settings:"palt"}
