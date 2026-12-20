@@ -395,7 +395,8 @@ p,h2,h3,.pcap{text-wrap:pretty}
   .drop svg{width:24px;height:24px}
   [data-name="Venue and parking"] p{margin-bottom:8px}
   .map{height:170px;margin:4px 0 10px}
-  html[lang^=zh] .map{height:162px}
+  /* the Chinese travel notes run a line longer, so the map gives up a little height */
+  html[lang^=zh] .map{height:136px}
   /* the Chinese start and end times are wider, so they sit closer together and stay on screen */
   html[lang^=zh] .prog div{padding:2px 14px}
   .ways{gap:8px;margin-top:8px}
