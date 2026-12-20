@@ -1,0 +1,108 @@
+<!-- ======================= pages ======================= -->
+<main id="pages" hidden>
+
+  <section class="page cover" data-name="Welcome">
+    <div class="motif" id="coverMotif" aria-hidden="true"></div>
+    <img class="flutter" src="assets/butterfly.webp?v=4" alt="" style="top:16%;right:9%">
+    <img class="flutter" src="assets/dragonfly.webp?v=4" alt="" style="top:22%;left:7%;animation-delay:-2s">
+    <div class="in reveal">
+      <div class="label" data-k="cover"></div>
+      <h1 class="names"><span class="n">kah ming</span><span class="amp">&amp;</span><span class="n">jed</span></h1>
+      <div class="dateline"><span>Saturday</span><b>06</b><span>March</span></div>
+      <div class="year">2027</div>
+      <div class="where" id="where"></div>
+      <p class="dear" id="dear"></p>
+    </div>
+    <div class="meadow"><img src="assets/meadow.webp" srcset="assets/meadow-m.webp 1362w, assets/meadow.webp 2724w" sizes="100vw" alt=""><img src="assets/meadow.webp" srcset="assets/meadow-m.webp 1362w, assets/meadow.webp 2724w" sizes="100vw" alt=""></div>
+  </section>
+
+  <section class="page note-page" data-name="A note from us">
+    <img class="spray r" src="assets/side-right.webp" alt="">
+    <img class="flutter" src="assets/butterfly-orange.webp?v=4" alt="" style="top:10%;left:9%;width:32px;animation-delay:-1s">
+    <div class="in reveal">
+      <div class="label" data-k="note"></div>
+      <div class="letter"><p id="letter"></p><div class="from">kah ming <span>&amp;</span> jed</div></div>
+    </div>
+  </section>
+
+  <section class="page" data-name="Call time">
+    <img class="spray l" src="assets/side-left.webp" alt="">
+    <img class="flutter" src="assets/butterfly-pink.webp?v=4" alt="" style="top:9%;right:10%;width:30px;animation-delay:-3s">
+    <div class="in two">
+      <div class="side reveal">
+        <div class="label" data-k="call"></div>
+        <h2 id="callHead"></h2>
+        <p id="callText"></p>
+      </div>
+      <div class="reveal">
+        <div class="callcard" id="callCard"></div>
+        <div class="ways" id="ways"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" data-name="The day">
+    <img class="spray r" src="assets/side-right.webp" alt="">
+    <div class="in two">
+      <div class="side reveal">
+        <div class="label" data-k="day"></div>
+        <h2>Plan for the day</h2>
+        <p>We've marked your part.</p>
+      </div>
+      <div class="reveal"><ul class="timeline" id="timeline"></ul></div>
+    </div>
+  </section>
+
+  <section class="page" id="lunch" data-name="Lunch">
+    <img class="spray l" src="assets/side-left.webp" alt="">
+    <img class="flutter" src="assets/butterfly-lilac.webp?v=4" alt="" style="bottom:14%;right:8%">
+    <div class="in two">
+      <div class="side reveal">
+        <div class="label" data-k="lunch"></div>
+        <h2>Can we get you lunch?</h2>
+        <p id="lunchText"></p>
+      </div>
+      <div class="reveal" id="lunchBody"></div>
+    </div>
+  </section>
+
+  <section class="page photos" data-name="Us">
+    <img class="flutter" src="assets/butterfly-blue.webp?v=4" alt="" style="top:8%;right:10%;width:30px;animation-delay:-2s">
+    <div class="in reveal">
+      <div class="label" data-k="us"></div>
+      <p class="lede" id="usText"></p>
+      <div class="stage" id="stage">
+        <div class="slides"><figure class="slide on whole" data-date="" data-cap="The Brighton Bathing Boxes in Melbourne"><img class="bg" src="assets/us-p22.jpg" alt="" aria-hidden="true"><img class="ph" src="assets/us-p22.jpg" alt="The two of us at the Brighton Bathing Boxes, three times"></figure><figure class="slide" data-date="" data-cap="Our first trip engaged, in Guangzhou"><img class="bg" src="assets/us-p23a.jpg" alt="" aria-hidden="true" loading="lazy"><img class="ph" src="assets/us-p23a.jpg" alt="Our first trip engaged, in Guangzhou" loading="lazy"></figure><figure class="slide" data-date="October 2021" data-cap="Photoshoot before he left for the US"><img class="bg" src="assets/us-p15.jpg" alt="" aria-hidden="true" loading="lazy"><img class="ph" src="assets/us-p15.jpg" alt="Photoshoot before he left for the US" loading="lazy"></figure></div>
+        <button type="button" class="nav prev" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="nav next" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="pcap" id="pcap" aria-live="polite"><p>The Brighton Bathing Boxes in Melbourne</p><span></span></div>
+      <div class="strip" id="strip"><button type="button" class="on" aria-label="Show photo 1 of 3"><img src="assets/us-p22.jpg" alt="" loading="lazy"></button><button type="button" aria-label="Show photo 2 of 3"><img src="assets/us-p23a.jpg" alt="" loading="lazy"></button><button type="button" aria-label="Show photo 3 of 3"><img src="assets/us-p15.jpg" alt="" loading="lazy"></button></div>
+    </div>
+  </section>
+
+  <section class="page end" data-name="Thank you">
+    <img class="flutter" src="assets/butterfly-purple.webp?v=4" alt="" style="top:18%;left:12%">
+    <div class="in reveal">
+      <figure class="endart" id="endArt" aria-hidden="true"></figure>
+      <div class="label" data-k="end"></div>
+      <p class="bye" id="bye"></p>
+      <div class="love">with thanks,</div>
+      <h2 class="sign">kah ming <span>&amp;</span> jed</h2>
+      <div class="when"><span>06 March 2027</span><span id="daysLeft"></span></div>
+      <button class="toplink" type="button" data-top><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg><span>Back to the top</span></button>
+    </div>
+    <div class="meadow"><img src="assets/meadow.webp" srcset="assets/meadow-m.webp 1362w, assets/meadow.webp 2724w" sizes="100vw" alt=""><img src="assets/meadow.webp" srcset="assets/meadow-m.webp 1362w, assets/meadow.webp 2724w" sizes="100vw" alt=""></div>
+  </section>
+</main>
+<nav id="dots" aria-label="Pages" hidden></nav>
+<div id="flyers" aria-hidden="true"></div>
+<button id="music" type="button" aria-label="Play music" hidden><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button>
+<audio id="song" loop preload="none"></audio>
+
+<div id="nolink" hidden>
+  <h1 class="names" style="margin:0"><span class="n" style="font-size:60px">kah ming</span><span class="amp">&amp;</span><span class="n" style="font-size:60px">jed</span></h1>
+  <h2 style="font-size:32px;margin-top:20px">This invitation is personal</h2>
+  <p class="muted" id="nolinkMsg">Please open the link we sent you.</p>
+</div>
+<p id="loading" aria-live="polite">Opening your invitation…</p>

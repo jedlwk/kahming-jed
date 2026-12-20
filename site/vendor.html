@@ -180,6 +180,9 @@ form{text-align:left}
 .choice .sad path:first-of-type{stroke-width:2.4}
 .choice input:checked + span{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
 .choice input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.choice span:has(.dish-art){flex-direction:column;gap:2px;padding:8px 6px 10px}
+.choice label:has(.dish-art){display:flex}.choice label:has(.dish-art) > span{flex:1}
+.dish-art{display:block;flex:none;width:76px;height:44px;fill:none;stroke:var(--gold);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
 .menu-head{font:400 italic var(--t-lead) var(--serif);text-align:center;margin:18px 0 2px;padding-top:16px;border-top:1px solid var(--gold-soft)}
 .menu{margin-top:14px;display:none}
 .menu.show{display:block}
@@ -812,6 +815,7 @@ html[lang^=zh] .env-card .n{font-size:clamp(24px,7vw,40px)}
 .callcard .p{font-style:italic;font-size:var(--t-lead);margin-top:18px;padding-top:14px;border-top:1px solid var(--gold-soft)}
 .callcard .a{font:400 15px/1.5 var(--sans);color:var(--soft);margin-top:18px;padding-top:14px;border-top:1px solid var(--gold-soft)}
 #ways:empty{display:none}
+#callHead:empty{display:none}
 .callcard .maplink{display:table;margin:10px auto 0;font:500 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
 body[data-craft=film] .callcard .maplink{color:#cbbd96}
 body[data-craft=negative] .callcard .maplink{color:#e0894f}
@@ -824,7 +828,11 @@ body[data-craft=negative] .callcard .maplink{color:#e0894f}
 /* lunch */
 .lunch-form .person{padding:20px 18px}
 .lunch-form .opts{grid-template-columns:1fr 1fr}
-.lunch-form .opts span{font-size:var(--t-small);padding:8px 12px}
+/* the two answers sit side by side, so their words may wrap rather than push the card off a phone */
+.lunch-form .opts{min-width:0}
+.lunch-form .opts label{min-width:0;display:flex}
+.lunch-form .opts span{flex:1;min-width:0;font-size:var(--t-small);padding:8px 12px;white-space:normal;text-align:center;line-height:1.2}
+@media (max-width:899px){.lunch-form .person{padding:18px 12px}.lunch-form .opts span{padding:8px 8px;gap:6px}.lunch-form .opts .ic{width:18px;height:18px}}
 .diet{margin-top:14px;text-align:left}
 .diet label{display:block;font:500 12px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:0 0 8px 4px}
 .diet textarea{min-height:76px}
@@ -964,6 +972,9 @@ body[data-craft=negative] .letter{border-radius:2px;background:#fffdf9}
 body[data-craft=paint] .letter{background:#fffdf8 repeating-linear-gradient(transparent 0 35px,#e3ebef 35px 36px)}
 body[data-craft=garden] .letter{background:#f6eedf}
 .letter .hi{display:block;font-style:normal;font-weight:500;margin-bottom:8px}
+@media (max-width:899px){.lunch-form .opts span{min-height:48px;padding:6px 8px}}
+/* short phones: the plan for the day sits a little closer together */
+@media (max-height:700px) and (max-width:899px){.timeline li{padding:9px 0}.timeline li::after{top:20px}.timeline .t{padding-top:5px}}
 </style>
 </head>
 <body data-theme="mixed" class="solem">
@@ -1125,7 +1136,8 @@ const DAY = "2027-03-06T10:30:00+08:00";
 // a vendor row from the Sheet, in the shape the page draws from
 function fromSheet(x) {
   return {
-    craft: x.look, tone: x.tone, company: x.company, people: x.people, tag: x.tag || "Our wedding",
+    // the same five looks as LOOKS in Code.gs; anything else gets the garden look
+    craft: ["film", "makeup", "garden", "paint", "negative"].includes(x.look) ? x.look : "garden", tone: x.tone, company: x.company, people: x.people, tag: x.tag || "Our wedding",
     call: { at: x.arrive || null, until: x.until || "", ask: x.ask || "", what: x.plan || x.place,
       place: { name: x.place, addr: x.address, map: x.map || x.address } },
     dear: x.message, callText: x.callNote, bye: x.bye,
@@ -1145,8 +1157,6 @@ const token = decodeURIComponent(location.hash.slice(1) || "").trim();
 let invite = null;
 function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
 const joinNames = list => list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " & " + list[list.length - 1];
-// a gap in the draft that Jed still needs to fill
-const gap = what => `<span class="gap">${esc(what)}</span>`;
 const mins = t => { const m = /^(\d+)(?:\.(\d+))?(am|pm)$/.exec(t || ""); if (!m) return -1; let h = +m[1] % 12; if (m[3] === "pm") h += 12; return h * 60 + (+m[2] || 0); };
 
 /* ---------- wax seal: a small sign of each craft ---------- */
@@ -1192,7 +1202,7 @@ function render(v) {
   $("#letter").innerHTML = `<span class="hi">Hi ${esc(v.people.join(" and "))}!</span>${esc(v.dear)}`;
   // call time
   const time = v.call.at ? esc(v.call.at) + (v.call.until ? `<small>to ${esc(v.call.until)}</small>` : "")
-    : v.call.ask ? `<span class="ask">Ask ${esc(v.call.ask)}</span><small>for the time</small>` : gap("time to confirm");
+    : v.call.ask ? `<span class="ask">Ask ${esc(v.call.ask)}</span><small>for the time</small>` : `<span class="ask">To be confirmed</span>`;
   $("#callHead").textContent = place.name;
   $("#callText").innerHTML = esc(v.callText);
   $("#callCard").innerHTML = callCard(v, time, place);
@@ -1204,10 +1214,13 @@ function render(v) {
     { t: "Then", w: "Lunch" },
     { t: "3pm", w: "End" },
   ];
-  const you = { t: v.call.at || (v.call.ask ? "Morning" : null), w: v.call.what, n: v.call.ask ? `Ask ${v.call.ask} for the time` : "", you: true };
+  const you = { t: v.call.at || "TBC", w: v.call.what, n: v.call.ask ? `Ask ${v.call.ask} for the time` : "", you: true };
+  // their line goes after the last timed line that comes before it, or first if it has no time
   const at = mins(v.call.at);
-  rows.splice(at < 0 ? 0 : rows.filter(r => mins(r.t) >= 0 && mins(r.t) <= at).length, 0, you);
-  $("#timeline").innerHTML = rows.map(r => `<li class="${r.you ? "you" : ""}"><span class="t">${r.t ? esc(r.t) : gap("time")}</span><span class="w">${esc(r.w)}${r.you ? `<i class="you-tag">${v.people.length > 1 ? "You two" : "You"}</i>` : ""}${r.n ? `<small>${esc(r.n)}</small>` : ""}</span></li>`).join("");
+  let after = 0;
+  rows.forEach((r, i) => { const m = mins(r.t); if (at >= 0 && m >= 0 && m <= at) after = i + 1; });
+  rows.splice(after, 0, you);
+  $("#timeline").innerHTML = rows.map(r => `<li class="${r.you ? "you" : ""}"><span class="t">${esc(r.t)}</span><span class="w">${esc(r.w)}${r.you ? `<i class="you-tag">${v.people.length > 1 ? "You two" : "You"}</i>` : ""}${r.n ? `<small>${esc(r.n)}</small>` : ""}</span></li>`).join("");
   // lunch, photos, goodbye
   $("#lunchText").textContent = v.people.length > 1
     ? "Let us know for each of you if you'd like lunch and if there's anything you don't eat."
@@ -1248,7 +1261,8 @@ const PLATE = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx
 const NOPE = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>`;
 function renderLunch() {
   const v = invite, saved = lunch, body = $("#lunchBody"), pair = v.people.length > 1;
-  if (saved && !editing) {
+  const complete = !!saved && v.people.every((n, i) => saved.people[i] && (saved.people[i].lunch === "yes" || saved.people[i].lunch === "no"));
+  if (complete && !editing) {
     body.innerHTML = `<div class="card lunch-done">
       <span class="label">Got it! Thanks!!</span>
       ${saved.people.map(p => `<p><b>${pair ? esc(p.name) + ": " : ""}</b>${p.lunch === "yes" ? "Yes please!" : "It's okay! Thanks!!"}${p.lunch === "yes" && p.diet ? `<small>${esc(p.diet)}</small>` : ""}</p>`).join("")}
@@ -1271,7 +1285,7 @@ function renderLunch() {
       </div>
     </div>`).join("")}
     <div class="err" id="lerr" role="alert"></div>
-    <div class="row">${saved ? `<button class="btn" type="button" id="lcancel">Cancel</button>` : ""}<button class="btn solid" type="submit" id="lsend">Send</button></div>
+    <div class="row">${complete ? `<button class="btn" type="button" id="lcancel">Cancel</button>` : ""}<button class="btn solid" type="submit" id="lsend">Send</button></div>
   </form>`;
   const form = $("#lform");
   form.addEventListener("change", e => {
@@ -1320,7 +1334,7 @@ const posy = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">$
 /* the call-time card gets each craft's own frame */
 function callCard(v, time, place) {
   const setup = /setup/i.test(v.call.what);
-  const inner = `<span class="k">${setup ? "Setup" : "Please arrive"}</span><div class="t">${time}</div><div class="a">${esc(place.addr)}<a class="maplink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(place.map || place.addr)}">Open in Google Maps</a></div>`;
+  const inner = `<span class="k">${setup ? "Setup" : "Please arrive"}</span><div class="t">${time}</div>${place.addr || place.map ? `<div class="a">${esc(place.addr)}<a class="maplink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(place.map || place.addr)}">Open in Google Maps</a></div>` : ""}`;
   if (v.craft === "film") return `<div class="slate" aria-hidden="true"></div>${inner}`;
   if (v.craft === "makeup") {
     // dressing-table bulbs around the mirror

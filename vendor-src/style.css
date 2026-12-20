@@ -1,0 +1,176 @@
+/* ======================= vendor drafts ======================= */
+/* a gap Jed still needs to fill, so it can't be missed in review */
+.gap{display:inline-block;font:500 13px/1.3 var(--sans);letter-spacing:.08em;text-transform:uppercase;font-style:normal;background:#fff1b8;color:#7a5b00;border:1px dashed #c9a227;border-radius:8px;padding:5px 10px;vertical-align:middle}
+.timeline .gap{font-size:10px;padding:3px 6px}
+.lede{font-style:italic;font-size:var(--t-lead);max-width:460px;margin:6px auto 0}
+.motif{position:absolute;inset:0;pointer-events:none;z-index:1}
+.label .fr{font:500 11px "IBM Plex Mono",monospace;letter-spacing:.06em;color:var(--accent);margin-right:12px;padding:2px 6px;border:1px solid currentColor;border-radius:3px;vertical-align:1px}
+
+/* call time */
+.callcard{position:relative;max-width:420px;margin:14px auto;padding:30px 26px 26px;text-align:center;background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:22px}
+.callcard .k{display:block;font:500 12px var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
+.callcard .t{position:relative;font-weight:300;font-size:60px;line-height:1;margin:10px 0 0}
+.callcard .t small{display:block;font:400 14px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--soft);margin-top:10px}
+.callcard .p{font-style:italic;font-size:var(--t-lead);margin-top:18px;padding-top:14px;border-top:1px solid var(--gold-soft)}
+.callcard .a{font:400 15px/1.5 var(--sans);color:var(--soft);margin-top:18px;padding-top:14px;border-top:1px solid var(--gold-soft)}
+#ways:empty{display:none}
+#callHead:empty{display:none}
+.callcard .maplink{display:table;margin:10px auto 0;font:500 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
+body[data-craft=film] .callcard .maplink{color:#cbbd96}
+body[data-craft=negative] .callcard .maplink{color:#e0894f}
+
+/* the day, with their own line marked */
+.timeline li.you .w{color:var(--accent)}
+.timeline li.you::after{background:var(--accent);box-shadow:0 0 0 4px var(--paper),0 0 0 5px var(--accent)}
+.you-tag{display:inline-block;font:500 10px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;font-style:normal;background:var(--accent);color:#fff;border-radius:999px;padding:5px 9px;margin-left:10px;vertical-align:4px}
+
+/* lunch */
+.lunch-form .person{padding:20px 18px}
+.lunch-form .opts{grid-template-columns:1fr 1fr}
+/* the two answers sit side by side, so their words may wrap rather than push the card off a phone */
+.lunch-form .opts{min-width:0}
+.lunch-form .opts label{min-width:0;display:flex}
+.lunch-form .opts span{flex:1;min-width:0;font-size:var(--t-small);padding:8px 12px;white-space:normal;text-align:center;line-height:1.2}
+@media (max-width:899px){.lunch-form .person{padding:18px 12px}.lunch-form .opts span{padding:8px 8px;gap:6px}.lunch-form .opts .ic{width:18px;height:18px}}
+.diet{margin-top:14px;text-align:left}
+.diet label{display:block;font:500 12px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:0 0 8px 4px}
+.diet textarea{min-height:76px}
+.lunch-done{text-align:center}
+.lunch-done p{font-size:var(--t-lead);margin:6px 0}
+.lunch-done .muted{font-style:italic}
+.lunch-done .row{margin-top:14px}
+
+/* the drawing on the last page */
+.endart{width:200px;margin:0 auto 10px}
+.endart svg{display:block;width:100%;height:auto;overflow:visible}
+.end .label{margin-bottom:6px}
+@media (min-width:900px){.end > .in > .endart{grid-column:1;grid-row:1 / span 7;width:300px;margin:0}}
+@media (max-height:760px) and (max-width:899px){.endart{width:160px}}
+
+/* ---------- film: a film shoot ---------- */
+body[data-craft=film]{--accent:#4c5a47;--accent-soft:#e3e8de;--seal:#3d4a39;--gold:#9b8a62;--gold-soft:#ddd3bd}
+body[data-craft=film] :is(h2:not(.sign), .callcard .t){font-family:"Playfair Display", var(--serif);font-style:normal;font-weight:400;letter-spacing:-.01em}
+body[data-craft=film] h2:not(.sign){font-size:40px}
+body[data-craft=film] .cover::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;box-shadow:inset 0 0 160px rgba(40,46,36,.2)}
+.vf{position:absolute;inset:58px 16px 16px;z-index:3}
+.vf i{position:absolute;width:30px;height:30px;border:0 solid rgba(62,51,53,.55)}
+.vf i:nth-child(1){top:0;left:0;border-top-width:2px;border-left-width:2px}
+.vf i:nth-child(2){top:0;right:0;border-top-width:2px;border-right-width:2px}
+.vf i:nth-child(3){bottom:0;left:0;border-bottom-width:2px;border-left-width:2px}
+.vf i:nth-child(4){bottom:0;right:0;border-bottom-width:2px;border-right-width:2px}
+.vf .rec{position:absolute;top:8px;left:42px;font:500 12px var(--sans);letter-spacing:.24em;color:var(--ink)}
+.vf .rec::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#d23b2f;margin-right:8px;vertical-align:1px;animation:rec 1.4s steps(1) infinite}
+@keyframes rec{50%{opacity:0}}
+.vf .tc{position:absolute;top:8px;right:42px;font:400 12px "IBM Plex Mono",monospace;letter-spacing:.06em;color:var(--ink)}
+body[data-craft=film] .callcard{border-radius:10px;background:#2f3a2d;color:#f6f1e8;border:0;padding-top:46px;overflow:hidden;box-shadow:0 18px 40px -24px rgba(30,40,28,.6)}
+body[data-craft=film] .callcard .slate{position:absolute;left:0;right:0;top:0;height:22px;background:repeating-linear-gradient(-58deg,#f6f1e8 0 14px,#2f3a2d 14px 28px)}
+body[data-craft=film] .callcard .k{color:#cbbd96}
+body[data-craft=film] .callcard :is(.t small,.a){color:rgba(246,241,232,.7)}
+body[data-craft=film] .callcard .a{border-top-color:rgba(246,241,232,.2)}
+@media (min-width:900px){body[data-craft=film] h2:not(.sign){font-size:56px}.vf{inset:24px}}
+
+/* ---------- makeup: a dressing table that glows ---------- */
+body[data-craft=makeup]{--accent:#b06f7a;--accent-soft:#f7e6e6;--seal:#c48a90}
+body[data-craft=makeup][data-tone=peach]{--accent:#bd6f53;--accent-soft:#f9e8de;--seal:#d39a80}
+body[data-craft=makeup] .cover .names .n{background:linear-gradient(105deg,var(--ink) 40%,#e7c28f 47%,#fff4dc 50%,#e7c28f 53%,var(--ink) 60%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:glowsweep 5.5s ease-in-out infinite}
+@keyframes glowsweep{0%{background-position:100% 0}55%,100%{background-position:0 0}}
+.spark{position:absolute;width:16px;height:16px;background:radial-gradient(circle,#fff 0 18%,#f0cf98 55%,transparent 72%);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);opacity:0;animation:twinkle 2.8s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+body[data-craft=makeup] .callcard{border:9px solid #f4e7dc;border-radius:26px;margin-top:26px;background:linear-gradient(150deg,#fff 0%,#fbf4f1 45%,#f3e6e4 100%);box-shadow:0 0 0 1px var(--gold-soft),inset 0 0 0 1px var(--gold-soft),0 18px 40px -24px rgba(120,80,60,.45)}
+.bulbs i{position:absolute;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fffdf5,#f3d39c 72%);box-shadow:0 0 0 1px #e3c98f;opacity:.4;transition:opacity .5s,box-shadow .5s}
+.page.seen .bulbs i{opacity:1;box-shadow:0 0 0 1px #e3c98f,0 0 14px 4px rgba(255,210,140,.7);transition-delay:calc(.7s + var(--d) * .12s)}
+
+/* ---------- garden: more flowers, and a florist tag ---------- */
+body[data-craft=garden]{--accent:#8b3d4a;--accent-soft:#f4e2e0;--seal:#9b4b57}
+body[data-craft=garden] .callcard{background:none;border:0;padding-top:66px;isolation:isolate;margin-top:60px}
+body[data-craft=garden] .callcard::before{content:"";position:absolute;inset:0;z-index:-1;background:#ecdcbf;clip-path:polygon(17% 0,83% 0,100% 12%,100% 100%,0 100%,0 12%);border-radius:0 0 14px 14px}
+body[data-craft=garden] .callcard .k{color:#8b6b3e}
+body[data-craft=garden] .callcard .a{border-top-color:rgba(139,107,62,.3)}
+body[data-craft=garden] .callcard .a{color:#7d6a56}
+.callcard .hole{position:absolute;top:24px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--paper);box-shadow:inset 0 1px 2px rgba(0,0,0,.25),0 0 0 3px #dcc59e}
+.callcard .twine{position:absolute;left:50%;top:-49px;width:50px;height:88px;margin-left:-25px;pointer-events:none}
+.callcard .tagflowers{position:absolute;right:-26px;bottom:-26px;width:120px;pointer-events:none}
+
+/* ---------- paint: a sketchbook and watercolour ---------- */
+body[data-craft=paint]{--accent:#2f5a43;--accent-soft:#e2ece4;--seal:#3e6b52}
+.wash{position:absolute;border-radius:50%;filter:blur(20px);opacity:.6;mix-blend-mode:multiply}
+.wash.w1{width:300px;height:190px;left:calc(50% - 260px);top:26%;background:radial-gradient(closest-side,#9cc3a8,transparent)}
+.wash.w2{width:260px;height:180px;left:calc(50% - 10px);top:33%;background:radial-gradient(closest-side,#f1bcc0,transparent)}
+.wash.w3{width:220px;height:150px;left:calc(50% - 130px);top:47%;background:radial-gradient(closest-side,#f3d99a,transparent)}
+.wash.w4{width:200px;height:140px;left:calc(50% + 40px);top:18%;background:radial-gradient(closest-side,#bcd3ea,transparent)}
+body[data-craft=paint] h2:not(.sign){display:inline-block;padding:0 8px;background:linear-gradient(100deg,transparent 1%,rgba(143,182,155,.45) 4%,rgba(143,182,155,.3) 92%,transparent 98%) 0 86%/100% 34% no-repeat}
+body[data-craft=paint] .callcard{background:#fffdf8 repeating-linear-gradient(transparent 0 31px,#e3ebef 31px 32px);border:1px solid #e2dccf;border-radius:4px 4px 10px 10px;padding-top:44px;transform:rotate(-1.2deg);box-shadow:0 16px 30px -22px rgba(40,60,45,.5);margin-bottom:38px}
+.callcard .rings{position:absolute;left:16px;right:16px;top:-10px;height:24px;background:radial-gradient(circle at 50% 68%,transparent 0 4px,#8d8f8a 4.5px 6.2px,transparent 6.7px) 0 0/24px 24px;background-repeat:space no-repeat}
+.callcard .scribble{position:absolute;right:10px;bottom:-34px;font:600 24px "Caveat",cursive;color:var(--accent);transform:rotate(-4deg)}
+
+/* ---------- negative: 35mm film ---------- */
+body[data-craft=negative]{--accent:#b0532b;--accent-soft:#f6e4da;--seal:#3a3434;--gold:#8c7b68;--gold-soft:#d9cfc2}
+body[data-craft=negative]::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.08;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.edge{position:absolute;top:0;bottom:0;width:30px;background:#2a2626 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='24'%3E%3Crect x='9' y='6' width='12' height='12' rx='2.5' fill='%23faf6ef'/%3E%3C/svg%3E") repeat-y 0 0/30px 24px}
+.edge.l{left:0}.edge.r{right:0}
+.edge span{position:absolute;top:28%;writing-mode:vertical-rl;font:500 10px "IBM Plex Mono",monospace;letter-spacing:.3em;color:var(--accent);white-space:nowrap}
+.edge.l span{left:36px}.edge.r span{right:36px}
+body[data-craft=negative] .callcard{background:#2a2626;color:#f3ede4;border:0;border-radius:4px;padding:46px 26px 50px}
+.sprockets{position:absolute;left:0;right:0;height:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect x='7' y='7' width='10' height='10' rx='2' fill='%23faf6ef'/%3E%3C/svg%3E") repeat-x 0 0/24px 24px}
+.sprockets.top{top:0}.sprockets.bottom{bottom:0}
+.callcard .edge-no{position:absolute;top:28px;left:14px;font:500 10px "IBM Plex Mono",monospace;letter-spacing:.2em;color:#e0894f}
+body[data-craft=negative] .callcard .k{color:#cdbfae}
+body[data-craft=negative] .callcard :is(.t small,.a){color:rgba(243,237,228,.65)}
+body[data-craft=negative] .callcard .a{border-top-color:rgba(243,237,228,.2)}
+.grease{position:absolute;left:50%;top:50%;width:min(240px,94%);height:calc(100% + 30px);transform:translate(-50%,-50%) rotate(-3deg);overflow:visible;pointer-events:none}
+.grease path{stroke-dasharray:640;stroke-dashoffset:640;transition:stroke-dashoffset 1.2s ease .8s}
+.page.seen .grease path{stroke-dashoffset:0}
+body[data-craft=negative] .photos .slides{background:#2a2626;border-radius:4px}
+body[data-craft=negative] .photos .slides::before,body[data-craft=negative] .photos .slides::after{content:"";position:absolute;left:0;right:0;height:22px;z-index:3;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='22'%3E%3Crect x='7' y='6' width='10' height='10' rx='2' fill='%23faf6ef'/%3E%3C/svg%3E") repeat-x 0 0/24px 22px}
+body[data-craft=negative] .photos .slides::before{top:0}
+body[data-craft=negative] .photos .slides::after{bottom:0}
+body[data-craft=negative] .photos .slides{inset:-10px -16px 0}
+body[data-craft=negative] .photos .slide{top:26px;bottom:26px}
+@media (max-width:899px){.edge{width:22px;background-size:22px 18px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='18'%3E%3Crect x='6' y='4' width='10' height='10' rx='2' fill='%23faf6ef'/%3E%3C/svg%3E")}.edge.l span{left:27px}.edge.r span{right:27px}}
+
+.pcap{position:relative;z-index:4}
+.label:empty{display:none}
+.lunch-done small{display:block;font-style:italic;color:var(--soft);font-size:var(--t-body)}
+#ways .card{margin:8px 0 0}
+body[data-craft=garden] .callcard{margin-top:48px;padding-top:60px}
+body[data-craft=paint] .callcard{margin-bottom:32px}
+/* short phones: the call card and lunch form step down a size */
+@media (max-height:760px) and (max-width:899px){
+  .callcard{padding:22px 20px 20px}
+  .callcard .t{font-size:48px}
+  .callcard .a{margin-top:12px;padding-top:10px}
+  body[data-craft=garden] .callcard{margin-top:40px;padding-top:52px}
+  body[data-craft=negative] .callcard{padding:38px 20px 40px}
+  #ways .card{padding:12px 16px}
+  .lunch-form .person{padding:14px 14px;margin:8px 0}
+  .lunch-form .person h3{margin-bottom:6px}
+  body[data-craft=paint] .callcard{margin-bottom:18px}
+}
+.callcard .t .ask{font-size:.72em;font-style:italic}
+/* the vendor's company, written large like a credit */
+.where.co{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:18px;font:500 16px var(--sans);letter-spacing:.24em;color:var(--accent)}
+.where.co::before,.where.co::after{content:"";flex:0 1 34px;height:1px;background:var(--gold)}
+.solem-tag.co{font-size:13px;letter-spacing:.26em;color:var(--accent)}
+@media (min-width:900px){.where.co{font-size:21px}.where.co::before,.where.co::after{flex-basis:52px}.env-card .solem-tag.co{font-size:15px}}
+@media (max-width:374px){.where.co{font-size:14px;letter-spacing:.16em;gap:8px;white-space:nowrap}}
+/* the card only rises partway out of the envelope, so two names stay on one line
+   and the date above the front flaps stays readable */
+.env-card .n{max-width:90%;white-space:nowrap}
+.lede:empty{display:none}
+/* their message, as a letter on its own page */
+.dear:empty{display:none}
+.letter{position:relative;max-width:520px;margin:14px auto 0;padding:30px 26px 26px;background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:6px;box-shadow:0 18px 40px -28px rgba(80,60,50,.4);text-align:left}
+.letter::before{content:"";position:absolute;inset:7px;border:1px solid var(--gold-soft);border-radius:3px;pointer-events:none}
+.letter p{font-style:italic;font-size:clamp(20px,5.9vw,24px);line-height:1.5;margin:0}
+.letter .from{margin-top:16px;text-align:right;font-weight:300;font-style:italic;font-size:30px;line-height:1}
+.letter .from span{font:normal .75em var(--script);color:var(--accent);margin:0 .06em}
+@media (min-width:900px){.letter{padding:44px 48px 38px}.letter p{font-size:29px}.letter .from{font-size:38px}}
+@media (max-height:700px) and (max-width:899px){.letter{padding:22px 20px 18px}.letter p{font-size:19px;line-height:1.45}.letter .from{font-size:26px;margin-top:10px}}
+body[data-craft=film] .letter{border-radius:2px}
+body[data-craft=negative] .letter{border-radius:2px;background:#fffdf9}
+body[data-craft=paint] .letter{background:#fffdf8 repeating-linear-gradient(transparent 0 35px,#e3ebef 35px 36px)}
+body[data-craft=garden] .letter{background:#f6eedf}
+.letter .hi{display:block;font-style:normal;font-weight:500;margin-bottom:8px}
+@media (max-width:899px){.lunch-form .opts span{min-height:48px;padding:6px 8px}}
+/* short phones: the plan for the day sits a little closer together */
+@media (max-height:700px) and (max-width:899px){.timeline li{padding:9px 0}.timeline li::after{top:20px}.timeline .t{padding-top:5px}}

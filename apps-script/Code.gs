@@ -42,6 +42,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Invites')
     .addItem('Set up sheets', 'setup')
     .addItem('Make links for new guests', 'makeLinks')
+    .addItem('Make links for new vendors', 'makeVendorLinks')
     .addItem('Refresh summary', 'refreshSummary')
     .addItem('Set who gets emails', 'setRecipients')
     .addToUi();
@@ -561,10 +562,10 @@ function refreshGuests_() {
 function vendorCols_(header) {
   const at = re => header.findIndex(h => re.test(String(h).trim()));
   return {
-    token: at(/^token/i), company: at(/^company/i), names: at(/^names?$/i), look: at(/^look/i), tone: at(/^tone/i),
-    tag: at(/^tag/i), arrive: at(/^arrive/i), until: at(/^until/i), ask: at(/^ask/i), place: at(/^place/i),
-    address: at(/^address/i), map: at(/^map/i), plan: at(/^plan/i), call: at(/^call/i), message: at(/^message/i),
-    bye: at(/^goodbye/i), link: at(/^link/i), replied: at(/^replied/i),
+    token: at(/^token\b/i), company: at(/^company\b/i), names: at(/^names?\b/i), look: at(/^look\b/i), tone: at(/^tone\b/i),
+    tag: at(/^tag\b/i), arrive: at(/^arrive\b/i), until: at(/^until\b/i), ask: at(/^ask for time\b/i), place: at(/^place\b/i),
+    address: at(/^address\b/i), map: at(/^map search\b/i), plan: at(/^plan line\b/i), call: at(/^call note\b/i),
+    message: at(/^message\b/i), bye: at(/^goodbye\b/i), link: at(/^link\b/i), replied: at(/^replied\b/i),
     lunch: [1, 2].map(n => ({ lunch: at(new RegExp('^lunch ' + n + '\\b', 'i')), food: at(new RegExp('^food note ' + n + '\\b', 'i')) })),
   };
 }
@@ -572,14 +573,39 @@ function vendorCols_(header) {
 // (like 10:00 AM) and go back to the page the way people write them (10am).
 function timeText_(shown) {
   const s = String(shown == null ? '' : shown).trim();
-  const m = /^(\d{1,2})[:.](\d{2})(?::\d{2})?\s*([ap])\.?m\.?$/i.exec(s) || /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
-  if (!m) return s;
+  const m = /^(\d{1,2})(?:[:.](\d{2}))?(?::\d{2})?\s*([ap])\.?m\.?$/i.exec(s) || /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
+  if (!m || +m[1] > 23) return s;
   let h = +m[1];
   const ap = m[3] ? m[3].toLowerCase() + 'm' : h >= 12 ? 'pm' : 'am';
   if (!m[3]) h = h % 12 || 12;
-  return h + (m[2] === '00' ? '' : '.' + m[2]) + ap;
+  return h + (!m[2] || m[2] === '00' ? '' : '.' + m[2]) + ap;
 }
-const vendorNames_ = s => String(s || '').split(/\s*&\s*|\s*,\s*|\s+and\s+/i).map(n => n.trim()).filter(Boolean).slice(0, 2);
+// Up to two people, written like "Sam & Alex" or "Sam and Alex"
+const vendorNames_ = s => String(s || '').split(/\s*&\s*|\s+and\s+/i).map(n => n.trim()).filter(Boolean).slice(0, 2);
+
+/** Gives every vendor row without a token a new one, like v-sam-alex-k3x9, and writes its link. */
+function makeVendorLinks() {
+  const ui = SpreadsheetApp.getUi(), sh = SpreadsheetApp.getActive().getSheetByName(VENDORS);
+  if (!sh) return ui.alert('There is no Vendors tab yet. Run Invites > Set up sheets first.');
+  const rows = sh.getDataRange().getValues(), c = vendorCols_(rows[0]);
+  if (c.token < 0 || c.names < 0) return ui.alert('The Vendors tab needs its Token and Names columns. Run Invites > Set up sheets on a new tab to see them all.');
+  const used = new Set(rows.slice(1).map(r => String(r[c.token]).trim()).filter(Boolean));
+  const seen = new Set(), copies = [];
+  for (let i = 1; i < rows.length; i++) {
+    const names = vendorNames_(rows[i][c.names]);
+    if (!names.length) continue;
+    let t = String(rows[i][c.token]).trim();
+    if (!t) {
+      do { t = 'v-' + makeToken_(names.map(n => ({ name: n })), new Set()); } while (used.has(t));
+      used.add(t);
+      sh.getRange(i + 1, c.token + 1).setValue(t);
+    }
+    if (seen.has(t)) copies.push(i + 1);
+    seen.add(t);
+    if (c.link >= 0) sh.getRange(i + 1, c.link + 1).setValue(SITE_URL + '/vendor.html#' + t);
+  }
+  if (copies.length) ui.alert('Row ' + copies.join(', ') + ' has the same Token as a row above it, so both open the same page. Clear the Token on the copy, then run this again.');
+}
 
 /** The vendor invite for a link code, with its row, or null. */
 function findVendor_(token) {
@@ -643,7 +669,8 @@ function saveVendorLunch_(body) {
     const now = names.map((name, k) => {
       const p = sent[k] || {};
       const lunch = p.lunch === 'yes' || p.lunch === 'no' ? p.lunch : '';
-      return { name: name, lunch: lunch, diet: lunch === 'yes' ? String(p.diet || '').trim().slice(0, 300) : '' };
+      const keep = lunch === 'yes' && c.lunch[k].food >= 0;
+      return { name: name, lunch: lunch, diet: keep ? String(p.diet || '').trim().slice(0, 300) : '' };
     });
     if (now.some(p => !p.lunch)) return json_({ ok: false, error: 'invalid' });
     const sh = ss.getSheetByName(VENDORS);

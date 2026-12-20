@@ -20,10 +20,29 @@ Then the Sheet:
 
 To send the reply emails to someone else too, run Invites > Set who gets emails.
 
+## Lunch choices
+
+Each dish on the lunch menu has a small drawing. The drawings sit in `DISH_ART` next to `COURSES`, and a dish without one still shows its name. If you change the menu, change `MENU` in `Code.gs` to match. The Sheet refuses any dish that isn't on it.
+
 ## Chinese
 
-Family invites can switch to 中文. Set "Chinese option" to Y on a row to show the switch, and "Start in Chinese" to Y to open in Chinese. A name like "Mum / 老妈" shows Mum in English and 老妈 in Chinese.
+Family invites can switch to 中文. Set "Chinese option" to Y on a row to show the switch, and "Start in Chinese" to Y to open in Chinese. A name like "Mum / 老妈" shows Mum in English and 老妈 in Chinese. When Family says Jed, the invite shows our names as 李文杰 & 郑佳敏 and puts 囍 on the seal.
+
+## Vendor invites
+
+Vendors get their own page, `site/vendor.html`. It has their call time and where to go, the plan for the day, a note from us, three photos of us, and asks if they'd like lunch. Each vendor gets a look that suits their work: film, makeup, garden, paint or negative (35mm film).
+
+1. Run Invites > Set up sheets to add the Vendors tab.
+2. Fill it in, one row per invite. Two people share a row, like "Sam & Alex".
+3. Run Invites > Make links for new vendors.
+4. Send each vendor the link in their row.
+
+Times go in Arrive and Until, like 6.15am. If a time isn't fixed yet, leave Arrive blank and put who to ask in "Ask for time". A Place of Altro Zafferano also shows where to park. Changes show on their page straight away.
+
+Their answer fills in Lunch, Food note and Replied on their row, and we get an email.
+
+`python3 vendor-src/build.py` builds `vendor.html` from `vendor-src/`, using the envelope, flowers and photos from `index.html`. Run it again after changing either. If `private/vendors/vendors.json` is there, it also makes `site/_vendors.html`, a preview with the vendors' details that git ignores.
 
 ## Privacy
 
-The repo is public, so the guest list lives in the Sheet and in `private/`, which git ignores. Each link has a random token that nobody can guess.
+The repo is public, so the guest list lives in the Sheet and in `private/`, which git ignores. So do the vendors' names, addresses and our notes to them. `vendor.html` has none of them. Each link has a random token that nobody can guess.
