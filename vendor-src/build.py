@@ -52,7 +52,7 @@ def page(draft):
 <title>jed &amp; kah ming</title>
 <meta property="og:title" content="jed &amp; kah ming">
 <meta property="og:description" content="Saturday, 06 March 2027. Your invitation is inside.">
-<meta property="og:image" content="{site}/assets/og.jpg">
+<meta property="og:image" content="{site}/assets/og.jpg?v=2">
 <meta name="theme-color" content="#f7f3ec">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
