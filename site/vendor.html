@@ -780,6 +780,8 @@ html[lang^=zh]{--serif:"Noto Serif SC", "Songti SC", "STSong", "SimSun", serif; 
 html[lang^=zh] :is(.names, .names .n, .sign, .latin, .bigdate .d, .dateline b, .count b, .seal){font-family:"Cormorant Garamond", Georgia, serif}
 html body.zh-couple :is(.names .n, .sign){font-family:"Noto Serif SC", "Songti SC", serif;font-style:normal;font-weight:400;letter-spacing:.06em}
 @media (max-width:899px){html body.zh-couple .sign{font-size:clamp(32px,9.5vw,50px)}}
+/* laptops: the names row may use some of the empty space either side, so the & can sit on the middle line */
+@media (min-width:900px){.cover .names{margin-left:-120px;margin-right:-120px}}
 /* the Chinese names never wrap; on laptops the lines beside the & are shorter so both names fit */
 html body.zh-couple .cover .names .n{white-space:nowrap}
 @media (min-width:900px){html body.zh-couple .cover .names{gap:18px}html body.zh-couple .cover .names .amp::before,html body.zh-couple .cover .names .amp::after{width:28px}}
@@ -1183,6 +1185,20 @@ let invite = null;
 function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
 const joinNames = list => list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " & " + list[list.length - 1];
 const mins = t => { const m = /^(\d+)(?:\.(\d+))?(am|pm)$/.exec(t || ""); if (!m) return -1; let h = +m[1] % 12; if (m[3] === "pm") h += 12; return h * 60 + (+m[2] || 0); };
+
+// Laptops show our names in one row. The & sits on the page's middle line, in line with the date
+// below, so the shorter name gets padding on its outer side (as much as the row has room for).
+function centerNames() {
+  const box = document.querySelector(".cover .names"), [a, b] = box ? box.querySelectorAll(".n") : [];
+  if (!a || !b) return;
+  a.style.paddingLeft = b.style.paddingRight = "";
+  if (getComputedStyle(box).display !== "flex") return;   // phones stack the names
+  const gap = parseFloat(getComputedStyle(box).columnGap) || 0, kids = [...box.children];
+  const used = kids.reduce((s, k) => s + k.getBoundingClientRect().width, 0) + gap * (kids.length - 1);
+  const wa = a.getBoundingClientRect().width, wb = b.getBoundingClientRect().width;
+  const pad = Math.max(0, Math.min(Math.abs(wa - wb), box.clientWidth - used));
+  if (wa < wb) a.style.paddingLeft = pad + "px"; else b.style.paddingRight = pad + "px";
+}
 
 /* ---------- wax seal: a small sign of each craft ---------- */
 const SEAL_ICON = {
@@ -1835,7 +1851,8 @@ function phoneFrame() {
     setInterval(() => { const f = Math.floor((performance.now() - t0) / 40), s = Math.floor(f / 25); const tc = $("#tc"); if (tc) tc.textContent = `${p2(Math.floor(s / 3600))}:${p2(Math.floor(s / 60) % 60)}:${p2(s % 60)}:${p2(f % 25)}`; }, 40);
   }
   const fit = () => ["#envName", "#cardName"].forEach(sel => { const el = $(sel); if (!el || !el.offsetWidth) return; el.style.fontSize = ""; let fs = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > el.clientWidth + 1 && fs > 20) { fs -= 1; el.style.fontSize = fs + "px"; } });
-  document.fonts.ready.then(fit); addEventListener("resize", fit);
+  const fitAll = () => { fit(); centerNames(); };
+  document.fonts.ready.then(fitAll); addEventListener("resize", fitAll);
   $("#loading").hidden = true;
   $("#pages").hidden = false;
   $("#pages").tabIndex = -1;

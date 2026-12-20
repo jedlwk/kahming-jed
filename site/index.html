@@ -787,6 +787,8 @@ html[lang^=zh]{--serif:"Noto Serif SC", "Songti SC", "STSong", "SimSun", serif; 
 html[lang^=zh] :is(.names, .names .n, .sign, .latin, .bigdate .d, .dateline b, .count b, .seal){font-family:"Cormorant Garamond", Georgia, serif}
 html body.zh-couple :is(.names .n, .sign){font-family:"Noto Serif SC", "Songti SC", serif;font-style:normal;font-weight:400;letter-spacing:.06em}
 @media (max-width:899px){html body.zh-couple .sign{font-size:clamp(32px,9.5vw,50px)}}
+/* laptops: the names row may use some of the empty space either side, so the & can sit on the middle line */
+@media (min-width:900px){.cover .names{margin-left:-120px;margin-right:-120px}}
 /* the Chinese names never wrap; on laptops the lines beside the & are shorter so both names fit */
 html body.zh-couple .cover .names .n{white-space:nowrap}
 @media (min-width:900px){html body.zh-couple .cover .names{gap:18px}html body.zh-couple .cover .names .amp::before,html body.zh-couple .cover .names .amp::after{width:28px}}
@@ -1244,7 +1246,20 @@ function fitNames(el, min = 20) {
   let fs = parseFloat(getComputedStyle(el).fontSize);
   while (el.scrollWidth > el.clientWidth + 1 && fs > min) { fs -= 1; el.style.fontSize = fs + "px"; }
 }
-const fitAll = () => ["#envName", "#cardName"].forEach(sel => fitNames($(sel)));
+// Laptops show our names in one row. The & sits on the page's middle line, in line with the date
+// below, so the shorter name gets padding on its outer side (as much as the row has room for).
+function centerNames() {
+  const box = document.querySelector(".cover .names"), [a, b] = box ? box.querySelectorAll(".n") : [];
+  if (!a || !b) return;
+  a.style.paddingLeft = b.style.paddingRight = "";
+  if (getComputedStyle(box).display !== "flex") return;   // phones stack the names
+  const gap = parseFloat(getComputedStyle(box).columnGap) || 0, kids = [...box.children];
+  const used = kids.reduce((s, k) => s + k.getBoundingClientRect().width, 0) + gap * (kids.length - 1);
+  const wa = a.getBoundingClientRect().width, wb = b.getBoundingClientRect().width;
+  const pad = Math.max(0, Math.min(Math.abs(wa - wb), box.clientWidth - used));
+  if (wa < wb) a.style.paddingLeft = pad + "px"; else b.style.paddingRight = pad + "px";
+}
+const fitAll = () => { ["#envName", "#cardName"].forEach(sel => fitNames($(sel))); centerNames(); };
 
 function render() {
   renderText();

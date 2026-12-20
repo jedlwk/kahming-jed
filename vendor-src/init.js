@@ -45,7 +45,8 @@ function phoneFrame() {
     setInterval(() => { const f = Math.floor((performance.now() - t0) / 40), s = Math.floor(f / 25); const tc = $("#tc"); if (tc) tc.textContent = `${p2(Math.floor(s / 3600))}:${p2(Math.floor(s / 60) % 60)}:${p2(s % 60)}:${p2(f % 25)}`; }, 40);
   }
   const fit = () => ["#envName", "#cardName"].forEach(sel => { const el = $(sel); if (!el || !el.offsetWidth) return; el.style.fontSize = ""; let fs = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > el.clientWidth + 1 && fs > 20) { fs -= 1; el.style.fontSize = fs + "px"; } });
-  document.fonts.ready.then(fit); addEventListener("resize", fit);
+  const fitAll = () => { fit(); centerNames(); };
+  document.fonts.ready.then(fitAll); addEventListener("resize", fitAll);
   $("#loading").hidden = true;
   $("#pages").hidden = false;
   $("#pages").tabIndex = -1;

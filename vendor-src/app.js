@@ -31,6 +31,20 @@ function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483
 const joinNames = list => list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " & " + list[list.length - 1];
 const mins = t => { const m = /^(\d+)(?:\.(\d+))?(am|pm)$/.exec(t || ""); if (!m) return -1; let h = +m[1] % 12; if (m[3] === "pm") h += 12; return h * 60 + (+m[2] || 0); };
 
+// Laptops show our names in one row. The & sits on the page's middle line, in line with the date
+// below, so the shorter name gets padding on its outer side (as much as the row has room for).
+function centerNames() {
+  const box = document.querySelector(".cover .names"), [a, b] = box ? box.querySelectorAll(".n") : [];
+  if (!a || !b) return;
+  a.style.paddingLeft = b.style.paddingRight = "";
+  if (getComputedStyle(box).display !== "flex") return;   // phones stack the names
+  const gap = parseFloat(getComputedStyle(box).columnGap) || 0, kids = [...box.children];
+  const used = kids.reduce((s, k) => s + k.getBoundingClientRect().width, 0) + gap * (kids.length - 1);
+  const wa = a.getBoundingClientRect().width, wb = b.getBoundingClientRect().width;
+  const pad = Math.max(0, Math.min(Math.abs(wa - wb), box.clientWidth - used));
+  if (wa < wb) a.style.paddingLeft = pad + "px"; else b.style.paddingRight = pad + "px";
+}
+
 /* ---------- wax seal: a small sign of each craft ---------- */
 const SEAL_ICON = {
   film: `<path d="M51 44 L77 60 L51 76 Z" fill="rgba(255,255,255,.93)" stroke="rgba(255,255,255,.93)" stroke-width="3" stroke-linejoin="round"/>`,
