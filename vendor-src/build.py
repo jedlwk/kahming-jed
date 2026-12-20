@@ -40,7 +40,7 @@ def page(draft):
     data = ""
     if draft:
         rows = {v["key"]: {**{k: v[k] for k in ("company", "look", "tone", "tag", "arrive", "until", "ask", "place", "address", "map", "plan", "callNote", "message", "bye")},
-                           "people": names_of(v["names"])} for v in vendors}
+                           "people": names_of(v["names"]), "askLunch": not v.get("askLunch", "Y").upper().startswith("N")} for v in vendors}
         data = "window.DRAFT = " + json.dumps(rows, ensure_ascii=False) + ";\n"
     return f"""<!doctype html>
 <html lang="en-GB">
@@ -49,8 +49,8 @@ def page(draft):
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<title>kah ming &amp; jed</title>
-<meta property="og:title" content="kah ming &amp; jed">
+<title>jed &amp; kah ming</title>
+<meta property="og:title" content="jed &amp; kah ming">
 <meta property="og:description" content="Saturday, 06 March 2027. Your invitation is inside.">
 <meta property="og:image" content="{site}/assets/og.jpg">
 <meta name="theme-color" content="#f7f3ec">
@@ -84,9 +84,9 @@ if vendors is None:
 
 # rows to paste into the Vendors tab, headers first, in the order Code.gs lists them
 headers = ['Token', 'Company', 'Names', 'Look', 'Tone', 'Tag', 'Arrive', 'Until', 'Ask for time', 'Place',
-           'Address', 'Map search', 'Plan line', 'Call note', 'Message', 'Goodbye', 'Link',
+           'Address', 'Map search', 'Plan', 'Call note', 'Message', 'Goodbye', 'Ask about lunch (Y/N)', 'Link',
            'Lunch 1', 'Food note 1', 'Lunch 2', 'Food note 2', 'Replied']
-keys = ['token', 'company', 'names', 'look', 'tone', 'tag', 'arrive', 'until', 'ask', 'place', 'address', 'map', 'plan', 'callNote', 'message', 'bye']
+keys = ['token', 'company', 'names', 'look', 'tone', 'tag', 'arrive', 'until', 'ask', 'place', 'address', 'map', 'plan', 'callNote', 'message', 'bye', 'askLunch']
 lines = ["\t".join(headers)]
 for v in vendors:
     lines.append("\t".join([v[k] for k in keys] + [site + "/vendor.html#" + v["token"]] + [""] * 5))

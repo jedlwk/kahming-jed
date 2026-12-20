@@ -12,7 +12,7 @@ function fromSheet(x) {
     craft: ["film", "makeup", "garden", "paint", "negative"].includes(x.look) ? x.look : "garden", tone: x.tone, company: x.company, people: x.people, tag: x.tag || "Our wedding",
     call: { at: x.arrive || null, until: x.until || "", ask: x.ask || "", what: x.plan || x.place,
       place: { name: x.place, addr: x.address, map: x.map || x.address } },
-    dear: x.message, callText: x.callNote, bye: x.bye,
+    dear: x.message, callText: x.callNote, bye: x.bye, plan: x.plan || "", askLunch: x.askLunch !== false,
   };
 }
 
@@ -37,7 +37,7 @@ const SEAL_ICON = {
   makeup: `<g transform="rotate(38 60 60)" fill="rgba(255,255,255,.93)"><rect x="56.5" y="62" width="7" height="27" rx="3.5"/><rect x="55.5" y="53" width="9" height="10" rx="1.5" opacity=".75"/><path d="M55.5 54 C52 45 55 36 60 30 C65 36 68 45 64.5 54 Z"/></g>`,
   garden: `<g transform="translate(60 60)" fill="rgba(255,255,255,.93)">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-12" rx="8" ry="12" transform="rotate(${a})"/>`).join("")}<circle r="6" fill="var(--seal, var(--accent))"/><circle r="3.2"/></g>`,
   paint: `<g fill="rgba(255,255,255,.93)"><path fill-rule="evenodd" d="M60 36 C80 36 90 48 88 60 C86 72 74 70 70 76 C66 83 70 88 60 88 C42 88 32 76 32 62 C32 46 44 36 60 36 Z M47 70 a5 5 0 1 0 0.1 0 Z"/></g><g fill="var(--seal, var(--accent))"><circle cx="50" cy="50" r="4.2"/><circle cx="63" cy="46" r="4.2"/><circle cx="75" cy="54" r="4.2"/></g>`,
-  negative: `<g transform="translate(60 60)" fill="none" stroke="rgba(255,255,255,.93)" stroke-width="3.2" stroke-linejoin="round"><circle r="22"/>${[0, 60, 120, 180, 240, 300].map(a => `<path d="M0 -22 L10 -6" transform="rotate(${a})"/>`).join("")}</g>`,
+  negative: `<path fill-rule="evenodd" fill="rgba(255,255,255,.93)" d="M38 45 h10 l4 -6 h16 l4 6 h10 a4 4 0 0 1 4 4 v22 a4 4 0 0 1 -4 4 h-44 a4 4 0 0 1 -4 -4 v-22 a4 4 0 0 1 4 -4 Z M60 47.5 a11.5 11.5 0 1 0 0.01 0 Z"/><circle cx="60" cy="59" r="6.5" fill="rgba(255,255,255,.93)"/><circle cx="79" cy="50.5" r="2.2" fill="var(--seal, var(--accent))"/>`,
 };
 function drawSeal(svg) {
   const R = rng(5), n = 30; let d = "";
@@ -57,7 +57,7 @@ function render(v) {
   const L = { ...LABELS, cover: v.tag }, place = v.call.place, who = joinNames(v.people);
   document.body.dataset.craft = v.craft;
   if (v.tone) document.body.dataset.tone = v.tone;
-  document.title = `For ${who} · kah ming & jed`;
+  document.title = `For ${who} · jed & kah ming`;
   // the envelope
   $(".env-head small").textContent = "Specially for";
   for (const sel of ["#envName", "#cardName"]) $(sel).innerHTML = v.people.map(p => `<span class="nm">${esc(p)}</span>`).join(" &amp; ");
@@ -79,19 +79,24 @@ function render(v) {
   $("#callText").innerHTML = esc(v.callText);
   $("#callCard").innerHTML = callCard(v, time, place);
   $("#ways").innerHTML = /altro zafferano/i.test(place.name) ? WAYS : "";
-  // the day, with their own line marked
-  const rows = [
-    { t: "10.30am", w: "Solemnisation", n: "At Altro Zafferano" },
-    { t: "11.30am", w: "Guests arrive" },
-    { t: "Then", w: "Lunch" },
-    { t: "3pm", w: "End" },
-  ];
-  const you = { t: v.call.at || "TBC", w: v.call.what, n: v.call.ask ? `Ask ${v.call.ask} for the time` : "", you: true };
-  // their line goes after the last timed line that comes before it, or first if it has no time
-  const at = mins(v.call.at);
-  let after = 0;
-  rows.forEach((r, i) => { const m = mins(r.t); if (at >= 0 && m >= 0 && m <= at) after = i + 1; });
-  rows.splice(after, 0, you);
+  // the day: their own plan if the Sheet gives one, or the usual times with their line in place
+  let rows = planRows(v.plan);
+  if (!rows) {
+    rows = [
+      { t: "11am", w: "Solemnisation", n: "At Altro Zafferano" },
+      { t: "11.30am", w: "Guests arrive" },
+      { t: "Then", w: "Lunch" },
+      { t: "3pm", w: "End" },
+    ];
+    const you = { t: v.call.at || "TBC", w: v.call.what, n: v.call.ask ? `Ask ${v.call.ask} for the time` : "", you: true };
+    // their line goes after the last timed line that comes before it, or first if it has no time
+    const at = mins(v.call.at);
+    let after = 0;
+    rows.forEach((r, i) => { const m = mins(r.t); if (at >= 0 && m >= 0 && m <= at) after = i + 1; });
+    rows.splice(after, 0, you);
+  }
+  // a time range like 6.45-7.15am needs a wider time column
+  $("#timeline").classList.toggle("wide", rows.some(r => String(r.t).length > 7));
   $("#timeline").innerHTML = rows.map(r => `<li class="${r.you ? "you" : ""}"><span class="t">${esc(r.t)}</span><span class="w">${esc(r.w)}${r.you ? `<i class="you-tag">${v.people.length > 1 ? "You two" : "You"}</i>` : ""}${r.n ? `<small>${esc(r.n)}</small>` : ""}</span></li>`).join("");
   // lunch, photos, goodbye
   $("#lunchText").textContent = v.people.length > 1
@@ -103,7 +108,18 @@ function render(v) {
   $("#coverMotif").innerHTML = MOTIF[v.craft] ? MOTIF[v.craft](v) : "";
   const days = Math.floor((new Date(DAY) - new Date()) / 86400000);
   $("#daysLeft").textContent = days > 0 ? `${days} days to go` : "";
-  renderLunch();
+  if (v.askLunch) renderLunch();
+  else $("#lunch")?.remove();
+}
+
+// A plan written in the Sheet, one line per time: "6-8am: Bride makeup (you)". Lines can sit on
+// separate lines in the cell or between | marks. A plan without times gives null, so the usual day shows.
+function planRows(text) {
+  const lines = String(text || "").split(/\n|\s\|\s|\|/).map(s => s.trim()).filter(Boolean);
+  // the time ends at the first colon that isn't inside it, so 10:30am: Tea ceremony works too
+  const rows = lines.map(l => /^(.{1,24}?):(?!\d{2})\s*(.+)$/.exec(l));
+  if (!lines.length || rows.some(m => !m)) return null;
+  return rows.map(m => ({ t: m[1].trim(), w: m[2].replace(/\s*\(you\)\s*$/i, "").trim(), you: /\(you\)\s*$/i.test(m[2]) }));
 }
 
 const WAYS = `<div class="card"><div class="ic" title="Parking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-3.5L6 8h12l2 4.5V16z"/><path d="M4 16v2h3v-2M17 16v2h3v-2"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/><path d="M6.8 11h10.4"/></svg></div><div><span class="label">By car</span><p>Park at Republic Plaza, 9 Raffles Place. It's about 3 minutes' walk.</p></div></div>`;

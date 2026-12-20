@@ -39,6 +39,8 @@ Vendors get their own page, `site/vendor.html`. It has their call time and where
 
 Times go in Arrive and Until, like 6.15am. If a time isn't fixed yet, leave Arrive blank and put who to ask in "Ask for time". A Place of Altro Zafferano also shows where to park. Changes show on their page straight away.
 
+Plan is their plan for the day, one line per time, like "6-8am: Bride makeup (you)". Put each line on its own line in the cell or between | marks, and mark their part with (you). A Plan with no times is just their own line, and the page shows it among the usual times of the day. Put N in "Ask about lunch" for a vendor who won't be at lunch.
+
 Their answer fills in Lunch, Food note and Replied on their row, and we get an email.
 
 `python3 vendor-src/build.py` builds `vendor.html` from `vendor-src/`, using the envelope, flowers and photos from `index.html`. Run it again after changing either. If `private/vendors/vendors.json` is there, it also makes `site/_vendors.html`, a preview with the vendors' details that git ignores.

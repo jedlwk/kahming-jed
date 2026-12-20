@@ -16,7 +16,7 @@ const posy = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">$
 /* the call-time card gets each craft's own frame */
 function callCard(v, time, place) {
   const setup = /setup/i.test(v.call.what);
-  const inner = `<span class="k">${setup ? "Setup" : "Please arrive"}</span><div class="t">${time}</div>${place.addr || place.map ? `<div class="a">${esc(place.addr)}<a class="maplink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(place.map || place.addr)}">Open in Google Maps</a></div>` : ""}`;
+  const inner = `<span class="k">${setup ? "Setup" : v.call.at && !v.call.until ? "Please arrive by" : "Please arrive"}</span><div class="t">${time}</div>${place.addr || place.map ? `<div class="a">${esc(place.addr)}<a class="maplink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(place.map || place.addr)}">Open in Google Maps</a></div>` : ""}`;
   if (v.craft === "film") return `<div class="slate" aria-hidden="true"></div>${inner}`;
   if (v.craft === "makeup") {
     // dressing-table bulbs around the mirror
@@ -27,7 +27,7 @@ function callCard(v, time, place) {
   }
   if (v.craft === "garden") return `<svg class="twine" viewBox="0 0 60 70" aria-hidden="true"><path d="M30 64 C10 40 48 24 22 2 M30 64 C46 44 20 28 44 4" fill="none" stroke="#b08d5f" stroke-width="1.6"/></svg><i class="hole" aria-hidden="true"></i>${inner}<svg class="tagflowers" viewBox="-40 -30 80 60" aria-hidden="true">${posy(0, 0, 1)}</svg>`;
   if (v.craft === "paint") return `<div class="rings" aria-hidden="true"></div>${inner}<span class="scribble" aria-hidden="true">see you there!</span>`;
-  if (v.craft === "negative") return `<div class="sprockets top" aria-hidden="true"></div><span class="edge-no" aria-hidden="true">▸ 24A</span>${inner.replace('<div class="t">', '<div class="t"><svg class="grease" viewBox="0 0 200 90" preserveAspectRatio="none" aria-hidden="true"><path d="M30 50 C24 18 92 6 150 14 C196 22 196 66 150 78 C100 90 30 84 22 56 C18 40 40 26 60 22" fill="none" stroke="#c8402e" stroke-width="3.4" stroke-linecap="round"/></svg>')}<div class="sprockets bottom" aria-hidden="true"></div>`;
+  if (v.craft === "negative") return `<div class="sprockets top" aria-hidden="true"></div><span class="edge-no" aria-hidden="true">▸ 24A</span>${inner.replace('<div class="t">', '<div class="t"><svg class="grease" viewBox="0 0 200 90" preserveAspectRatio="none" aria-hidden="true"><path d="M30 50 C24 18 92 6 150 14 C196 22 196 66 150 78 C100 90 30 84 22 56 C18 40 40 26 60 22" fill="none" stroke="#a52d43" stroke-width="3.4" stroke-linecap="round"/></svg>')}<div class="sprockets bottom" aria-hidden="true"></div>`;
   return inner;
 }
 
@@ -50,7 +50,7 @@ const ART = {
     <circle cx="27" cy="69" r="4.5" fill="#b39058"/>
     <g font-family="Jost, sans-serif" fill="#f6f1e8">
       <text x="34" y="108" font-size="7.5" letter-spacing="2.4" opacity=".6">PRODUCTION</text>
-      <text x="34" y="128" font-family="Cormorant Garamond, serif" font-style="italic" font-size="21">kah ming &amp; jed</text>
+      <text x="34" y="128" font-family="Cormorant Garamond, serif" font-style="italic" font-size="21">jed &amp; kah ming</text>
       <path d="M30 138 H190 M90 138 V170 M146 138 V170" stroke="#f6f1e8" stroke-opacity=".28"/>
       <text x="36" y="151" font-size="6.5" letter-spacing="2" opacity=".6">SCENE</text><text x="36" y="166" font-size="13">1</text>
       <text x="96" y="151" font-size="6.5" letter-spacing="2" opacity=".6">TAKE</text><text x="96" y="166" font-size="13">1</text>
@@ -98,9 +98,9 @@ const ART = {
     <rect x="60" y="50" width="100" height="120" rx="6" fill="#2e2a2a"/>
     <rect x="56" y="164" width="108" height="16" rx="5" fill="#a7a19a"/>
     <rect x="60" y="74" width="100" height="72" fill="#f1e9dc"/>
-    <rect x="60" y="74" width="100" height="14" fill="#b0532b"/>
+    <rect x="60" y="74" width="100" height="14" fill="#7d2a3a"/>
     <text x="110" y="84.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="#faf6ef" letter-spacing="1.5">36 EXP</text>
-    <text x="110" y="113" text-anchor="middle" font-family="Cormorant Garamond, serif" font-style="italic" font-size="17" fill="#2e2a2a">kah ming &amp; jed</text>
+    <text x="110" y="113" text-anchor="middle" font-family="Cormorant Garamond, serif" font-style="italic" font-size="17" fill="#2e2a2a">jed &amp; kah ming</text>
     <text x="110" y="133" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#6b5f57" letter-spacing="2">06.03.2027</text>
     ${posy(42, 186, 1.2)}${posy(190, 192, .9)}
   </svg>`,

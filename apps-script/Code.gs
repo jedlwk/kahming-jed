@@ -30,10 +30,14 @@ const FILLED = ['Reply', 'Notes sent', 'Photos sent'];
 // Vendors get their own invite page (vendor.html), one row per invite on the Vendors tab.
 // Two people share a row, like "Sam & Alex". Arrive and Until are times like 6.15am.
 // Ask for time names who has the time when it isn't fixed yet. Look picks the design:
-// film, makeup, garden, paint or negative. The script fills in the last five columns.
+// film, makeup, garden, paint or negative.
+// Plan is their plan for the day, one line per time, like "6-8am: Bride makeup (you)". Put the lines
+// on separate lines in the cell or between | marks, and mark their part with (you). A Plan with no
+// times is just their own line, shown with the usual times of the day.
+// Ask about lunch: N skips the lunch question. The script fills in the last five columns.
 const VENDORS = 'Vendors';
 const VENDOR_HEADERS = ['Token', 'Company', 'Names', 'Look', 'Tone', 'Tag', 'Arrive', 'Until', 'Ask for time', 'Place',
-  'Address', 'Map search', 'Plan line', 'Call note', 'Message', 'Goodbye', 'Link',
+  'Address', 'Map search', 'Plan', 'Call note', 'Message', 'Goodbye', 'Ask about lunch (Y/N)', 'Link',
   'Lunch 1', 'Food note 1', 'Lunch 2', 'Food note 2', 'Replied'];
 const LOOKS = ['film', 'makeup', 'garden', 'paint', 'negative'];
 
@@ -564,7 +568,8 @@ function vendorCols_(header) {
   return {
     token: at(/^token\b/i), company: at(/^company\b/i), names: at(/^names?\b/i), look: at(/^look\b/i), tone: at(/^tone\b/i),
     tag: at(/^tag\b/i), arrive: at(/^arrive\b/i), until: at(/^until\b/i), ask: at(/^ask for time\b/i), place: at(/^place\b/i),
-    address: at(/^address\b/i), map: at(/^map search\b/i), plan: at(/^plan line\b/i), call: at(/^call note\b/i),
+    address: at(/^address\b/i), map: at(/^map search\b/i), plan: at(/^plan\b/i), call: at(/^call note\b/i),
+    askLunch: at(/^ask about lunch\b/i),
     message: at(/^message\b/i), bye: at(/^goodbye\b/i), link: at(/^link\b/i), replied: at(/^replied\b/i),
     lunch: [1, 2].map(n => ({ lunch: at(new RegExp('^lunch ' + n + '\\b', 'i')), food: at(new RegExp('^food note ' + n + '\\b', 'i')) })),
   };
@@ -629,6 +634,8 @@ function findVendor_(token) {
         company: get('company'), people: people, look: LOOKS.indexOf(look) >= 0 ? look : 'garden', tone: get('tone').toLowerCase(),
         tag: get('tag'), arrive: time('arrive'), until: time('until'), ask: get('ask'), place: get('place'),
         address: get('address'), map: get('map'), plan: get('plan'), callNote: get('call'), message: get('message'), bye: get('bye'),
+        // blank asks, so only a row marked N skips the lunch question
+        askLunch: !/^n/i.test(get('askLunch')),
       },
       lunch: vendorLunch_(r, c, people),
     };

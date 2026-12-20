@@ -17,7 +17,7 @@
 #callHead:empty{display:none}
 .callcard .maplink{display:table;margin:10px auto 0;font:500 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
 body[data-craft=film] .callcard .maplink{color:#cbbd96}
-body[data-craft=negative] .callcard .maplink{color:#e0894f}
+body[data-craft=negative] .callcard .maplink{color:#e2a1ad}
 
 /* the day, with their own line marked */
 .timeline li.you .w{color:var(--accent)}
@@ -72,8 +72,6 @@ body[data-craft=film] .callcard .a{border-top-color:rgba(246,241,232,.2)}
 /* ---------- makeup: a dressing table that glows ---------- */
 body[data-craft=makeup]{--accent:#b06f7a;--accent-soft:#f7e6e6;--seal:#c48a90}
 body[data-craft=makeup][data-tone=peach]{--accent:#bd6f53;--accent-soft:#f9e8de;--seal:#d39a80}
-body[data-craft=makeup] .cover .names .n{background:linear-gradient(105deg,var(--ink) 40%,#e7c28f 47%,#fff4dc 50%,#e7c28f 53%,var(--ink) 60%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:glowsweep 5.5s ease-in-out infinite}
-@keyframes glowsweep{0%{background-position:100% 0}55%,100%{background-position:0 0}}
 .spark{position:absolute;width:16px;height:16px;background:radial-gradient(circle,#fff 0 18%,#f0cf98 55%,transparent 72%);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);opacity:0;animation:twinkle 2.8s ease-in-out infinite;animation-delay:var(--d)}
 @keyframes twinkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
 body[data-craft=makeup] .callcard{border:9px solid #f4e7dc;border-radius:26px;margin-top:26px;background:linear-gradient(150deg,#fff 0%,#fbf4f1 45%,#f3e6e4 100%);box-shadow:0 0 0 1px var(--gold-soft),inset 0 0 0 1px var(--gold-soft),0 18px 40px -24px rgba(120,80,60,.45)}
@@ -98,13 +96,12 @@ body[data-craft=paint]{--accent:#2f5a43;--accent-soft:#e2ece4;--seal:#3e6b52}
 .wash.w2{width:260px;height:180px;left:calc(50% - 10px);top:33%;background:radial-gradient(closest-side,#f1bcc0,transparent)}
 .wash.w3{width:220px;height:150px;left:calc(50% - 130px);top:47%;background:radial-gradient(closest-side,#f3d99a,transparent)}
 .wash.w4{width:200px;height:140px;left:calc(50% + 40px);top:18%;background:radial-gradient(closest-side,#bcd3ea,transparent)}
-body[data-craft=paint] h2:not(.sign){display:inline-block;padding:0 8px;background:linear-gradient(100deg,transparent 1%,rgba(143,182,155,.45) 4%,rgba(143,182,155,.3) 92%,transparent 98%) 0 86%/100% 34% no-repeat}
 body[data-craft=paint] .callcard{background:#fffdf8 repeating-linear-gradient(transparent 0 31px,#e3ebef 31px 32px);border:1px solid #e2dccf;border-radius:4px 4px 10px 10px;padding-top:44px;transform:rotate(-1.2deg);box-shadow:0 16px 30px -22px rgba(40,60,45,.5);margin-bottom:38px}
 .callcard .rings{position:absolute;left:16px;right:16px;top:-10px;height:24px;background:radial-gradient(circle at 50% 68%,transparent 0 4px,#8d8f8a 4.5px 6.2px,transparent 6.7px) 0 0/24px 24px;background-repeat:space no-repeat}
 .callcard .scribble{position:absolute;right:10px;bottom:-34px;font:600 24px "Caveat",cursive;color:var(--accent);transform:rotate(-4deg)}
 
 /* ---------- negative: 35mm film ---------- */
-body[data-craft=negative]{--accent:#b0532b;--accent-soft:#f6e4da;--seal:#3a3434;--gold:#8c7b68;--gold-soft:#d9cfc2}
+body[data-craft=negative]{--accent:#7d2a3a;--accent-soft:#f4e3e6;--seal:#6f2233;--gold:#8c7b68;--gold-soft:#d9cfc2}
 body[data-craft=negative]::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.08;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .edge{position:absolute;top:0;bottom:0;width:30px;background:#2a2626 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='24'%3E%3Crect x='9' y='6' width='12' height='12' rx='2.5' fill='%23faf6ef'/%3E%3C/svg%3E") repeat-y 0 0/30px 24px}
 .edge.l{left:0}.edge.r{right:0}
@@ -113,7 +110,7 @@ body[data-craft=negative]::after{content:"";position:fixed;inset:0;z-index:60;po
 body[data-craft=negative] .callcard{background:#2a2626;color:#f3ede4;border:0;border-radius:4px;padding:46px 26px 50px}
 .sprockets{position:absolute;left:0;right:0;height:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect x='7' y='7' width='10' height='10' rx='2' fill='%23faf6ef'/%3E%3C/svg%3E") repeat-x 0 0/24px 24px}
 .sprockets.top{top:0}.sprockets.bottom{bottom:0}
-.callcard .edge-no{position:absolute;top:28px;left:14px;font:500 10px "IBM Plex Mono",monospace;letter-spacing:.2em;color:#e0894f}
+.callcard .edge-no{position:absolute;top:28px;left:14px;font:500 10px "IBM Plex Mono",monospace;letter-spacing:.2em;color:#e2a1ad}
 body[data-craft=negative] .callcard .k{color:#cdbfae}
 body[data-craft=negative] .callcard :is(.t small,.a){color:rgba(243,237,228,.65)}
 body[data-craft=negative] .callcard .a{border-top-color:rgba(243,237,228,.2)}
@@ -174,3 +171,7 @@ body[data-craft=garden] .letter{background:#f6eedf}
 @media (max-width:899px){.lunch-form .opts span{min-height:48px;padding:6px 8px}}
 /* short phones: the plan for the day sits a little closer together */
 @media (max-height:700px) and (max-width:899px){.timeline li{padding:9px 0}.timeline li::after{top:20px}.timeline .t{padding-top:5px}}
+.timeline.wide::before{left:128px}
+.timeline.wide li{grid-template-columns:128px 1fr}
+.timeline.wide li::after{left:123px}
+.timeline.wide .t{font-size:13px;letter-spacing:.05em;white-space:nowrap;padding-right:16px}
