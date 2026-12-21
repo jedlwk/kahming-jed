@@ -956,6 +956,7 @@ body[data-craft=paint] .callcard{margin-bottom:40px}
   .lunch-form .person{padding:14px 14px;margin:8px 0}
   .lunch-form .person h3{margin-bottom:6px}
   body[data-craft=paint] .callcard{margin-bottom:18px}
+  body[data-craft=paint] .callcard .scribble{bottom:-27px}
 }
 .callcard .t .ask{font-size:.72em;font-style:italic}
 /* the vendor's company, written large like a credit */
@@ -1013,6 +1014,13 @@ body[data-craft=film] h2:not(.sign){line-height:1.12}
 .timeline.long .w small{font-size:15px}
 .timeline.long .you-tag{margin-left:6px;vertical-align:2px}
 @media (min-width:900px){.timeline.long li{padding:7px 0}.timeline.long li::after{top:15px}.timeline.long .w{font-size:23px}}
+/* phones 651-700px tall (the iPhone SE and 8) miss the 650px rules, so the call card tightens a little here */
+@media (max-height:700px) and (max-width:899px){
+  .callcard .t{font-size:44px}
+  .callcard .a{margin-top:10px;padding-top:8px}
+  body[data-craft=garden] .callcard{margin-top:30px;padding-top:44px}
+  #callText{font-size:17px;line-height:1.5}
+}
 </style>
 </head>
 <body data-theme="mixed" class="solem">
